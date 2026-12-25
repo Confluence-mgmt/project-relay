@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Relay.Sim
 {
     /// <summary>
-    /// What the stages of one tick hand to each other and to the outside. Use a new one for every tick.
+    /// What the stages of one tick hand to each other and to the outside. Use a new one for every tick, or <see cref="Restart"/>.
     /// It is not part of the checksum: nothing here may matter to the next tick.
     /// </summary>
     public sealed class TickData
@@ -35,6 +35,41 @@ namespace Relay.Sim
             Terrain = terrain;
             Sight = sight ?? NothingInTheWay;
             StartPositions = Array.ConvertAll(world.Heroes, h => h.Position);
+        }
+
+        /// <summary>For one that is used again: more room than a tick needs, or its lists would grow one by one in the middle of the match.</summary>
+        internal void MakeRoom()
+        {
+            const int few = 16, many = 64;
+            Commands.Capacity = SmithOrders.Capacity = SmithCommands.Capacity = SmithEvents.Capacity = Rejections.Capacity = CastRefusals.Capacity = few;
+            ShopOrders.Capacity = ShopCommands.Capacity = ShopRefusals.Capacity = few;
+            Claiming.Capacity = Pushed.Capacity = PutAside.Capacity = Landing.Capacity = Takedowns.Capacity = Announcements.Capacity = few;
+            Hits.Capacity = Deaths.Capacity = Events.Capacity = many;
+        }
+
+        /// <summary>The same object for another tick, as if it were new. See <see cref="Simulation.IsTickReused"/>.</summary>
+        internal void Restart(WorldState world, ITerrain terrain)
+        {
+            Terrain = terrain;
+            for (int i = 0; i < StartPositions.Length; i++) StartPositions[i] = world.Heroes[i].Position;
+            Commands.Clear();
+            SmithOrders.Clear();
+            SmithCommands.Clear();
+            ShopOrders.Clear();
+            ShopCommands.Clear();
+            ShopRefusals.Clear();
+            Claiming.Clear();
+            SmithEvents.Clear();
+            Pushed.Clear();
+            PutAside.Clear();
+            Rejections.Clear();
+            CastRefusals.Clear();
+            Landing.Clear();
+            Hits.Clear();
+            Deaths.Clear();
+            Takedowns.Clear();
+            Announcements.Clear();
+            Events.Clear();
         }
 
         /// <summary>What stops walks, dashes, pushes and shots on this tick. A rampart that rises changes it for the rest of the tick.</summary>

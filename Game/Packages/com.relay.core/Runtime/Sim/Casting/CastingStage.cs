@@ -14,6 +14,8 @@ namespace Relay.Sim
         /// </summary>
         public const int BufferTicks = 4;
 
+        private readonly Dashes _workDashes = new Dashes();
+
         public void StartCasts(WorldState world, TickData tick)
         {
             foreach (var hero in world.Heroes)
@@ -54,7 +56,7 @@ namespace Relay.Sim
                 if (hero.IsAlive && hero.Cast is ActiveCast cast && DefOf(hero, cast).Wall is WallDef wall && wall.RiseTick == world.Tick - cast.StartTick)
                     Ramparts.Rise(world, tick, hero, cast, wall);
             Ramparts.MakeRoom(world, tick);
-            Dashes.Move(world, tick);
+            _workDashes.Move(world, tick);
         }
 
         /// <summary>How far this hero's cast would move it on this tick. Zero when it does not.</summary>

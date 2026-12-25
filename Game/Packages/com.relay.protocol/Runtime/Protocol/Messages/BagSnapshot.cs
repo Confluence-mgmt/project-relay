@@ -23,7 +23,18 @@ namespace Relay.Protocol
 
         public static BagSnapshot From(HeroBag bag) => new BagSnapshot(bag.Slots, bag.SpentGold, Math.Min(MostUndo, bag.UndoCount));
 
-        public bool Equals(BagSnapshot? other) => other != null && SpentGold == other.SpentGold && UndoCount == other.UndoCount && Slots.SequenceEqual(other.Slots);
+        public bool Equals(BagSnapshot? other) => other != null && SpentGold == other.SpentGold && UndoCount == other.UndoCount && IsSame(other.Slots);
+
+        private bool IsSame(IReadOnlyList<ItemId> slots)
+        {
+            if (slots.Count != Slots.Count) return false;
+            for (int i = 0; i < slots.Count; i++)
+                if (slots[i] != Slots[i]) return false;
+            return true;
+        }
+
+        internal bool Is(IReadOnlyList<ItemId> slots, int spentGold, int undoCount) => SpentGold == spentGold && UndoCount == undoCount && IsSame(slots);
+
         public override bool Equals(object? other) => Equals(other as BagSnapshot);
         public override int GetHashCode() => SpentGold;
 
@@ -32,6 +43,11 @@ namespace Relay.Protocol
             : !AreItems(Slots) ? MessageRefusal.UnknownEnum
             : SpentGold < 0 || SpentGold > MatchSnapshot.MaxNumber || UndoCount < 0 || UndoCount > MostUndo ? MessageRefusal.OutOfRange : MessageRefusal.None;
 
-        internal static bool AreItems(IReadOnlyList<ItemId> slots) => slots.All(i => i == ItemId.None || ItemTable.Exists(i));
+        internal static bool AreItems(IReadOnlyList<ItemId> slots)
+        {
+            for (int i = 0; i < slots.Count; i++)
+                if (slots[i] != ItemId.None && !ItemTable.Exists(slots[i])) return false;
+            return true;
+        }
     }
 }

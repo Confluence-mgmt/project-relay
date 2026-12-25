@@ -11,7 +11,7 @@ namespace Relay.Sim
     /// <para>Everything in a round is worked out from the same places and rounded the same way on both sides of zero, so neither
     /// the order of the heroes nor the side of the map matters.</para>
     /// </summary>
-    internal static class Separation
+    internal sealed class Separation
     {
         /// <summary>Changing this changes replays.</summary>
         private const int MostRounds = 200;
@@ -22,30 +22,35 @@ namespace Relay.Sim
         /// <summary>Touching is not overlapping.</summary>
         public static bool Overlap(Vec2 a, Vec2 b, int reachMm) => (a - b).LengthSquared < (long)reachMm * reachMm;
 
-        /// <summary>Where they stand when nobody overlaps any more, by the same index. It moves nobody itself.</summary>
-        public static Vec2[] Resolve(IReadOnlyList<HeroState> heroes, ITerrain terrain)
+        // Only working memory: nothing in it matters to the next call. The places now, one round before, and two.
+        private Vec2[] _places = Array.Empty<Vec2>(), _before = Array.Empty<Vec2>(), _earlier = Array.Empty<Vec2>();
+
+        /// <summary>Where they stand when nobody overlaps any more, by the same index, until the next call. It moves nobody itself.</summary>
+        public Vec2[] Resolve(List<HeroState> heroes, ITerrain terrain)
         {
-            var places = new Vec2[heroes.Count];
-            for (int i = 0; i < places.Length; i++) places[i] = heroes[i].Position;
-            Vec2[] before = Array.Empty<Vec2>();
+            int count = heroes.Count;
+            if (_places.Length < count) (_places, _before, _earlier) = (new Vec2[count], new Vec2[count], new Vec2[count]);
+            Vec2[] places = _places;
+            for (int i = 0; i < count; i++) places[i] = heroes[i].Position;
             for (int round = 0; round < MostRounds; round++)
             {
-                Vec2[] earlier = before;
-                before = (Vec2[])places.Clone();
-                for (int i = 0; i < places.Length; i++)
+                (_before, _earlier) = (_earlier, _before);
+                Vec2[] before = _before, earlier = _earlier;
+                Array.Copy(places, before, count);
+                for (int i = 0; i < count; i++)
                 {
                     if (TryPush(heroes, before, i, out Vec2 push))
                         places[i] = terrain.SlideTo(before[i], before[i] + push, heroes[i].Def.RadiusMm);
                 }
                 // Nobody overlaps or nobody has room. Someone between two walls can also go back and forth by a millimetre.
-                if (AreSame(places, before) || (round > 0 && AreSame(places, earlier))) break;
+                if (AreSame(places, before, count) || (round > 0 && AreSame(places, earlier, count))) break;
             }
             return places;
         }
 
-        private static bool AreSame(Vec2[] a, Vec2[] b)
+        private static bool AreSame(Vec2[] a, Vec2[] b, int count)
         {
-            for (int i = 0; i < a.Length; i++)
+            for (int i = 0; i < count; i++)
                 if (a[i] != b[i]) return false;
             return true;
         }
@@ -54,11 +59,11 @@ namespace Relay.Sim
         /// The average of the pushes from everyone this hero overlaps, because the sum would throw a crowd much too far apart.
         /// False when it overlaps nobody.
         /// </summary>
-        private static bool TryPush(IReadOnlyList<HeroState> heroes, Vec2[] places, int self, out Vec2 push)
+        private static bool TryPush(List<HeroState> heroes, Vec2[] places, int self, out Vec2 push)
         {
             long x = 0, y = 0;
             int pushes = 0;
-            for (int other = 0; other < places.Length; other++)
+            for (int other = 0; other < heroes.Count; other++)
             {
                 int reach = heroes[self].Def.RadiusMm + heroes[other].Def.RadiusMm;
                 if (other == self || !Overlap(places[self], places[other], reach)) continue;

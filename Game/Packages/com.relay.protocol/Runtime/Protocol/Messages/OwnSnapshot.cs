@@ -16,68 +16,90 @@ namespace Relay.Protocol
         // MoveRemainder is less than two millimetres, in thirtieths.
         private const int MaxRemainder = 60;
 
-        private OwnSnapshot(OrderKind order, int orderTargetId, Vec2? moveGoal, Vec2 moveRemainder, int attackReadyTick, AbilityState[] abilities,
-            Shield[] shields, StatusSnapshot[] statuses, int? guardEndTick, DamageBuff? damageBuff, CastSnapshot? cast, int experience)
+        private readonly KeptList<AbilityState> _abilities = new KeptList<AbilityState>();
+        private readonly KeptList<Shield> _shields = new KeptList<Shield>();
+        private readonly KeptList<StatusSnapshot> _statuses = new KeptList<StatusSnapshot>();
+
+        /// <summary>To be filled.</summary>
+        internal OwnSnapshot() { }
+
+        internal void MakeRoom()
         {
-            Order = order;
-            OrderTargetId = orderTargetId;
-            MoveGoal = moveGoal;
-            MoveRemainder = moveRemainder;
-            AttackReadyTick = attackReadyTick;
-            Abilities = abilities;
-            Shields = shields;
-            Statuses = statuses;
-            GuardEndTick = guardEndTick;
-            DamageBuff = damageBuff;
-            Cast = cast;
-            Experience = experience;
+            _abilities.MakeRoom(AbilitySlots.Count);
+            _shields.MakeRoom(MaxShields);
+            _statuses.MakeRoom(MaxStatuses);
         }
 
-        public OrderKind Order { get; }
+        internal void Copy(OwnSnapshot other)
+        {
+            Order = other.Order;
+            OrderTargetId = other.OrderTargetId;
+            MoveGoal = other.MoveGoal;
+            MoveRemainder = other.MoveRemainder;
+            AttackReadyTick = other.AttackReadyTick;
+            _abilities.Copy(other._abilities);
+            _shields.Copy(other._shields);
+            _statuses.Copy(other._statuses);
+            GuardEndTick = other.GuardEndTick;
+            DamageBuff = other.DamageBuff;
+            Cast = other.Cast;
+            Experience = other.Experience;
+        }
+
+        public OrderKind Order { get; private set; }
 
         /// <summary><see cref="EntityIds.None"/> without an attack order, and when the player does not see the target.</summary>
-        public int OrderTargetId { get; }
+        public int OrderTargetId { get; private set; }
 
         /// <summary>Where a move order leads. Always null for an attack order.</summary>
-        public Vec2? MoveGoal { get; }
+        public Vec2? MoveGoal { get; private set; }
 
         /// <summary>As <see cref="HeroState.MoveRemainder"/>, so that a client can go on from exactly this place.</summary>
-        public Vec2 MoveRemainder { get; }
+        public Vec2 MoveRemainder { get; private set; }
 
         /// <summary>The first tick on which a new basic attack may start.</summary>
-        public int AttackReadyTick { get; }
+        public int AttackReadyTick { get; private set; }
 
         /// <summary>Charges and cooldowns, by <see cref="AbilitySlot"/>. Always four.</summary>
-        public IReadOnlyList<AbilityState> Abilities { get; }
+        public IReadOnlyList<AbilityState> Abilities => _abilities;
 
         /// <summary>In the order in which they break.</summary>
-        public IReadOnlyList<Shield> Shields { get; }
+        public IReadOnlyList<Shield> Shields => _shields;
 
-        public IReadOnlyList<StatusSnapshot> Statuses { get; }
+        public IReadOnlyList<StatusSnapshot> Statuses => _statuses;
 
         /// <summary>The first tick on which the open guard is over. Null when none is open.</summary>
-        public int? GuardEndTick { get; }
+        public int? GuardEndTick { get; private set; }
 
-        public DamageBuff? DamageBuff { get; }
+        public DamageBuff? DamageBuff { get; private set; }
 
         /// <summary>The cast that locks the hero, null when there is none.</summary>
-        public CastSnapshot? Cast { get; }
+        public CastSnapshot? Cast { get; private set; }
 
         /// <summary>In hundredths, all of it since the start (<see cref="HeroState.Experience"/>). Nobody else is told: they see his level.</summary>
-        public int Experience { get; }
+        public int Experience { get; private set; }
 
         /// <param name="hero">The hero of the player who will get it, and of no one else.</param>
         /// <param name="castId">What this player knows the running cast by. Not used when there is none.</param>
         /// <param name="orderTargetId"><see cref="EntityIds.None"/> when the player does not see the target.</param>
         public static OwnSnapshot From(HeroState hero, int castId, int orderTargetId)
         {
-            var shields = hero.Shields.AsSpan(0, Math.Min(MaxShields, hero.Shields.Length)).ToArray();
-            var statuses = new StatusSnapshot[Math.Min(MaxStatuses, hero.Statuses.Length)];
-            for (int i = 0; i < statuses.Length; i++) statuses[i] = new StatusSnapshot(hero.Statuses[i].Kind, hero.Statuses[i].AmountBp, hero.Statuses[i].EndTick);
-            var cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null;
-            return new OwnSnapshot(hero.Order, hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
-                hero.Order == OrderKind.Move ? hero.MoveGoal : null, hero.MoveRemainder, hero.AttackReadyTick, (AbilityState[])hero.Abilities.Clone(),
-                shields, statuses, hero.Guard?.EndTick, hero.DamageBuff, cast, hero.Experience.Hundredths);
+            var own = new OwnSnapshot
+            {
+                Order = hero.Order,
+                OrderTargetId = hero.Order == OrderKind.Attack ? orderTargetId : EntityIds.None,
+                MoveGoal = hero.Order == OrderKind.Move ? hero.MoveGoal : null,
+                MoveRemainder = hero.MoveRemainder,
+                AttackReadyTick = hero.AttackReadyTick,
+                GuardEndTick = hero.Guard?.EndTick,
+                DamageBuff = hero.DamageBuff,
+                Cast = hero.Cast is ActiveCast c ? new CastSnapshot(castId, c.Slot, c.StartTick, new Vec2(c.Aim.X, c.Aim.Y), c.DashStopped) : (CastSnapshot?)null,
+                Experience = hero.Experience.Hundredths,
+            };
+            own._abilities.Copy(hero.Abilities);
+            for (int i = 0; i < hero.Shields.Length && i < MaxShields; i++) own._shields.Add(hero.Shields[i]);
+            for (int i = 0; i < hero.Statuses.Length && i < MaxStatuses; i++) own._statuses.Add(new StatusSnapshot(hero.Statuses[i].Kind, hero.Statuses[i].AmountBp, hero.Statuses[i].EndTick));
+            return own;
         }
 
         internal MessageRefusal Check(int tick)
@@ -88,12 +110,13 @@ namespace Relay.Protocol
             if (MoveGoal is Vec2 goal && !Crossroads.Contains(goal)) return MessageRefusal.OutOfRange;
             if (!WireLimits.IsWithin(MoveRemainder.X, MaxRemainder) || !WireLimits.IsWithin(MoveRemainder.Y, MaxRemainder) || AttackReadyTick < 0) return MessageRefusal.OutOfRange;
             if (Abilities.Count != AbilitySlots.Count || Shields.Count > MaxShields || Statuses.Count > MaxStatuses) return MessageRefusal.BadCount;
-            foreach (var ability in Abilities)
-                if (ability.Charges < 0 || ability.NextChargeTick < 0 || ability.NextCastTick < 0) return MessageRefusal.OutOfRange;
-            foreach (var shield in Shields)
-                if (shield.Amount < 1 || shield.EndTick < 0) return MessageRefusal.OutOfRange;
-            foreach (var status in Statuses)
+            for (int i = 0; i < _abilities.Count; i++)
+                if (_abilities[i].Charges < 0 || _abilities[i].NextChargeTick < 0 || _abilities[i].NextCastTick < 0) return MessageRefusal.OutOfRange;
+            for (int i = 0; i < _shields.Count; i++)
+                if (_shields[i].Amount < 1 || _shields[i].EndTick < 0) return MessageRefusal.OutOfRange;
+            for (int i = 0; i < _statuses.Count; i++)
             {
+                var status = _statuses[i];
                 if (status.Kind < StatusKind.Slow || status.Kind > StatusKind.Stun) return MessageRefusal.UnknownEnum;
                 if (status.AmountBp < 0 || status.EndTick < 0) return MessageRefusal.OutOfRange;
             }
@@ -152,57 +175,54 @@ namespace Relay.Protocol
             writer.WriteI32(Experience);
         }
 
-        internal static MessageRefusal Read(ref WireReader reader, out OwnSnapshot? own)
+        internal MessageRefusal Read(ref WireReader reader)
         {
-            own = null;
             bool flagsAreGood = true;
-            var order = (OrderKind)reader.ReadU8();
-            int orderTargetId = reader.ReadI32();
-            Vec2? goal = null;
-            if (ReadFlag(ref reader, ref flagsAreGood)) goal = ReadVec2(ref reader);
-            Vec2 remainder = ReadVec2(ref reader);
-            int attackReadyTick = reader.ReadI32();
-            var abilities = new AbilityState[AbilitySlots.Count];
-            for (int i = 0; i < abilities.Length; i++)
+            Order = (OrderKind)reader.ReadU8();
+            OrderTargetId = reader.ReadI32();
+            MoveGoal = ReadFlag(ref reader, ref flagsAreGood) ? ReadVec2(ref reader) : (Vec2?)null;
+            MoveRemainder = ReadVec2(ref reader);
+            AttackReadyTick = reader.ReadI32();
+            _abilities.Clear();
+            _shields.Clear();
+            _statuses.Clear();
+            for (int i = 0; i < AbilitySlots.Count; i++)
             {
                 int charges = reader.ReadI32(), nextCharge = reader.ReadI32(), nextCast = reader.ReadI32();
-                abilities[i] = new AbilityState(charges, nextCharge, nextCast);
+                _abilities.Add(new AbilityState(charges, nextCharge, nextCast));
             }
             int count = reader.ReadU8();
             if (count > MaxShields) return flagsAreGood ? MessageRefusal.BadCount : MessageRefusal.UnknownEnum;
-            var shields = new Shield[count];
             for (int i = 0; i < count; i++)
             {
                 int amount = reader.ReadI32(), end = reader.ReadI32();
-                shields[i] = new Shield(amount, end);
+                _shields.Add(new Shield(amount, end));
             }
             count = reader.ReadU8();
             if (count > MaxStatuses) return flagsAreGood ? MessageRefusal.BadCount : MessageRefusal.UnknownEnum;
-            var statuses = new StatusSnapshot[count];
             for (int i = 0; i < count; i++)
             {
                 var kind = (StatusKind)reader.ReadU8();
                 int amount = reader.ReadI32(), end = reader.ReadI32();
-                statuses[i] = new StatusSnapshot(kind, amount, end);
+                _statuses.Add(new StatusSnapshot(kind, amount, end));
             }
-            int? guardEnd = null;
-            if (ReadFlag(ref reader, ref flagsAreGood)) guardEnd = reader.ReadI32();
-            DamageBuff? buff = null;
+            GuardEndTick = ReadFlag(ref reader, ref flagsAreGood) ? reader.ReadI32() : (int?)null;
+            DamageBuff = null;
             if (ReadFlag(ref reader, ref flagsAreGood))
             {
                 int bonus = reader.ReadI32(), end = reader.ReadI32();
-                buff = new DamageBuff(bonus, end);
+                DamageBuff = new DamageBuff(bonus, end);
             }
-            CastSnapshot? cast = null;
+            Cast = null;
             if (ReadFlag(ref reader, ref flagsAreGood))
             {
                 int castId = reader.ReadI32();
                 var slot = (AbilitySlot)reader.ReadU8();
                 int start = reader.ReadI32();
                 Vec2 aim = ReadVec2(ref reader);
-                cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
+                Cast = new CastSnapshot(castId, slot, start, aim, ReadFlag(ref reader, ref flagsAreGood));
             }
-            own = new OwnSnapshot(order, orderTargetId, goal, remainder, attackReadyTick, abilities, shields, statuses, guardEnd, buff, cast, reader.ReadI32());
+            Experience = reader.ReadI32();
             return flagsAreGood ? MessageRefusal.None : MessageRefusal.UnknownEnum;
         }
 

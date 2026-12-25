@@ -52,7 +52,10 @@ namespace Relay.Sim
             }
         }
 
-        public void ReleaseAttacks(WorldState world, TickData tick)
+        public void ReleaseAttacks(WorldState world, TickData tick) => ReleaseAttacks(world, tick, true);
+
+        /// <param name="areShotsReal">False for a client: the shot of a ranged basic is the server's to tell. The attack is over all the same.</param>
+        public void ReleaseAttacks(WorldState world, TickData tick, bool areShotsReal)
         {
             // Everyone has moved, and nobody was hit yet. Who gets out of sight and dies on the same tick is lost first.
             foreach (var hero in world.Heroes)
@@ -74,7 +77,7 @@ namespace Relay.Sim
                 // Only a blow checks its reach again (SPEC section 11). A shot leaves, and follows.
                 if (basic.ProjectileSpeedMmPerSec > 0)
                 {
-                    world.FireFollowingShot(hero, windup.CastId, windup.TargetId);
+                    if (areShotsReal) world.FireFollowingShot(hero, windup.CastId, windup.TargetId);
                     continue;
                 }
 

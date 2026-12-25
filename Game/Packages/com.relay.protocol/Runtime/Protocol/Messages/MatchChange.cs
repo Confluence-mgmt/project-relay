@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using Relay.Sim;
 
@@ -14,97 +12,114 @@ namespace Relay.Protocol
         private const int NumberBits = 20, CountBits = 8, StatusBits = 3, RingBits = 8, ItemBits = 8, UndoBits = 8, TimerCountBits = 4, TimerKindBits = 2, SmallGapBits = 4, IdBits = 16;
         private const UnitParts All = UnitParts.Place | UnitParts.Facing | UnitParts.Hp | UnitParts.Attack;
 
-        private readonly int? _gold;
-        private readonly BagSnapshot? _bag;
-        private readonly MatchPhase? _phase;
-        private readonly CampTimerSnapshot[]? _timers;
-        private readonly HeroReturn[]? _returns;
-        private readonly UnitChange[] _units; // in order of their ids
-        private readonly int[] _gone;         // the same
+        private int? _gold;
+        private BagSnapshot? _bag; // never changes, so many snapshots share one
+        private readonly ItemId[] _slots = new ItemId[ItemTable.SlotCount]; // while it is read
+        private MatchPhase? _phase;
+        private bool _hasTimers, _hasReturns;
+        private readonly KeptList<CampTimerSnapshot> _timers = new KeptList<CampTimerSnapshot>();
+        private readonly KeptList<HeroReturn> _returns = new KeptList<HeroReturn>();
+        private readonly KeptList<UnitChange> _units = new KeptList<UnitChange>(); // in order of their ids
+        private readonly KeptList<int> _gone = new KeptList<int>();                // the same
 
-        private MatchChange(int? gold, BagSnapshot? bag, MatchPhase? phase, CampTimerSnapshot[]? timers, HeroReturn[]? returns, UnitChange[] units, int[] gone)
+        public void MakeRoom()
         {
-            _gold = gold;
-            _bag = bag;
-            _phase = phase;
-            _timers = timers;
-            _returns = returns;
-            _units = units;
-            _gone = gone;
+            _timers.MakeRoom(MatchSnapshot.MaxTimers);
+            _returns.MakeRoom(WorldState.SeatCount);
+            _units.MakeRoom(MatchSnapshot.ManyUnits);
+            _gone.MakeRoom(MatchSnapshot.ManyUnits);
         }
 
-        public static MatchChange ToNew(MatchSnapshot now) => new MatchChange(now.Gold, now.Bag, now.Phase, now.Timers.ToArray(), now.Returns.ToArray(),
-            now.Units.Select(u => new UnitChange(u, true, PartsOf(u.Id))).ToArray(), Array.Empty<int>());
+        public static MatchChange ToNew(MatchSnapshot now)
+        {
+            var change = new MatchChange { _gold = now.Gold, _bag = now.Bag, _phase = now.Phase, _hasTimers = true, _hasReturns = true };
+            change._timers.Copy(now.Timers);
+            change._returns.Copy(now.Returns);
+            for (int i = 0; i < now.Units.Count; i++) change._units.Add(new UnitChange(now.Units[i], true, PartsOf(now.Units[i].Id)));
+            return change;
+        }
 
         public static MatchChange Between(MatchSnapshot old, MatchSnapshot now)
         {
-            var units = new List<UnitChange>();
-            var gone = new List<int>();
-            int before = 0;
-            foreach (var unit in now.Units)
+            var change = new MatchChange
             {
-                for (; before < old.Units.Count && old.Units[before].Id < unit.Id; before++) gone.Add(old.Units[before].Id);
+                _gold = now.Gold == old.Gold ? (int?)null : now.Gold,
+                _bag = now.Bag.Equals(old.Bag) ? null : now.Bag,
+                _phase = now.Phase.Equals(old.Phase) ? (MatchPhase?)null : now.Phase,
+                _hasTimers = !now.Timers.SequenceEqual(old.Timers),
+                _hasReturns = !now.Returns.SequenceEqual(old.Returns),
+            };
+            if (change._hasTimers) change._timers.Copy(now.Timers);
+            if (change._hasReturns) change._returns.Copy(now.Returns);
+            int before = 0;
+            for (int i = 0; i < now.Units.Count; i++)
+            {
+                var unit = now.Units[i];
+                for (; before < old.Units.Count && old.Units[before].Id < unit.Id; before++) change._gone.Add(old.Units[before].Id);
                 if (before == old.Units.Count || old.Units[before].Id != unit.Id)
                 {
-                    units.Add(new UnitChange(unit, true, PartsOf(unit.Id)));
+                    change._units.Add(new UnitChange(unit, true, PartsOf(unit.Id)));
                     continue;
                 }
                 var parts = unit.PartsUnlike(old.Units[before++]);
-                if (parts != UnitParts.None) units.Add(new UnitChange(unit, false, parts));
+                if (parts != UnitParts.None) change._units.Add(new UnitChange(unit, false, parts));
             }
-            for (; before < old.Units.Count; before++) gone.Add(old.Units[before].Id);
-            return new MatchChange(
-                now.Gold == old.Gold ? (int?)null : now.Gold,
-                now.Bag.Equals(old.Bag) ? null : now.Bag,
-                now.Phase.Equals(old.Phase) ? (MatchPhase?)null : now.Phase,
-                now.Timers.SequenceEqual(old.Timers) ? null : now.Timers.ToArray(),
-                now.Returns.SequenceEqual(old.Returns) ? null : now.Returns.ToArray(),
-                units.ToArray(), gone.ToArray());
+            for (; before < old.Units.Count; before++) change._gone.Add(old.Units[before].Id);
+            return change;
         }
 
-        /// <summary>Null when it is not a whole one.</summary>
-        public MatchSnapshot? AsNew() => _gold.HasValue && _bag != null && _phase.HasValue && _timers != null && _returns != null && _gone.Length == 0 && Array.TrueForAll(_units, u => u.IsNew)
-            ? new MatchSnapshot(_gold.Value, _phase.Value, _timers, _returns, Array.ConvertAll(_units, u => u.Unit), _bag)
-            : null;
+        /// <summary>False when it is not a whole one. Then nothing was written.</summary>
+        public bool TryMake(MatchSnapshot now)
+        {
+            if (!_gold.HasValue || _bag == null || !_phase.HasValue || !_hasTimers || !_hasReturns || _gone.Count > 0) return false;
+            for (int i = 0; i < _units.Count; i++)
+                if (!_units[i].IsNew) return false;
+            var units = now.Fill(_gold.Value, _bag, _phase.Value, _timers, _returns);
+            for (int i = 0; i < _units.Count; i++) units.Add(_units[i].Unit);
+            return true;
+        }
 
         /// <summary>What it says about a unit that the old one does not have means nothing. No honest server says that.</summary>
-        public MatchSnapshot Over(MatchSnapshot old)
+        /// <param name="now">What comes of it, never the old one itself.</param>
+        public void Over(MatchSnapshot old, MatchSnapshot now)
         {
-            var units = new List<UnitSnapshot>();
-            int next = 0;
-            foreach (var unit in old.Units)
+            var units = now.Fill(_gold ?? old.Gold, _bag ?? old.Bag, _phase ?? old.Phase, _hasTimers ? _timers : old.Timers, _hasReturns ? _returns : old.Returns);
+            int next = 0, gone = 0;
+            for (int i = 0; i < old.Units.Count; i++)
             {
-                for (; next < _units.Length && _units[next].Unit.Id < unit.Id; next++)
+                var unit = old.Units[i];
+                for (; next < _units.Count && _units[next].Unit.Id < unit.Id; next++)
                     if (_units[next].IsNew) units.Add(_units[next].Unit);
-                if (next < _units.Length && _units[next].Unit.Id == unit.Id)
+                if (next < _units.Count && _units[next].Unit.Id == unit.Id)
                 {
                     var change = _units[next++];
                     units.Add(change.IsNew ? change.Unit : change.Unit.Over(unit, change.Parts));
+                    continue;
                 }
-                else if (Array.BinarySearch(_gone, unit.Id) < 0) units.Add(unit);
+                while (gone < _gone.Count && _gone[gone] < unit.Id) gone++; // both are in order
+                if (gone == _gone.Count || _gone[gone] != unit.Id) units.Add(unit);
             }
-            for (; next < _units.Length; next++)
+            for (; next < _units.Count; next++)
                 if (_units[next].IsNew) units.Add(_units[next].Unit);
-            return new MatchSnapshot(_gold ?? old.Gold, _phase ?? old.Phase, _timers ?? old.Timers, _returns ?? old.Returns, units, _bag ?? old.Bag);
         }
 
         public MessageRefusal Check(int tick)
         {
-            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _timers, _returns, _bag);
+            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _hasTimers ? _timers : null, _hasReturns ? _returns : null, _bag);
             if (refusal != MessageRefusal.None) return refusal;
-            if (_units.Length > MatchSnapshot.MaxUnits || _gone.Length > MatchSnapshot.MaxUnits) return MessageRefusal.BadCount;
-            for (int i = 0; i < _units.Length; i++)
+            if (_units.Count > MatchSnapshot.MaxUnits || _gone.Count > MatchSnapshot.MaxUnits) return MessageRefusal.BadCount;
+            for (int i = 0; i < _units.Count; i++)
             {
                 var change = _units[i];
                 if (!WireLimits.IsUnit(change.Unit.Id) || i > 0 && change.Unit.Id <= _units[i - 1].Unit.Id) return MessageRefusal.BadOrder;
                 refusal = change.IsNew ? change.Unit.Check(tick) : change.Unit.CheckParts(tick, change.Parts);
                 if (refusal != MessageRefusal.None) return refusal;
             }
-            for (int i = 0; i < _gone.Length; i++)
+            for (int i = 0; i < _gone.Count; i++)
             {
                 if (!WireLimits.IsUnit(_gone[i]) || i > 0 && _gone[i] <= _gone[i - 1]) return MessageRefusal.BadOrder;
-                foreach (var change in _units)
-                    if (change.Unit.Id == _gone[i]) return MessageRefusal.Contradiction;
+                for (int j = 0; j < _units.Count; j++)
+                    if (_units[j].Unit.Id == _gone[i]) return MessageRefusal.Contradiction;
             }
             return MessageRefusal.None;
         }
@@ -135,44 +150,46 @@ namespace Relay.Protocol
                     bits.Write(ref writer, phase.RingTicks, RingBits);
                 }
             }
-            bits.Write(ref writer, _timers != null);
-            if (_timers != null) WriteTimers(ref bits, ref writer, _timers);
-            bits.Write(ref writer, _returns != null);
-            if (_returns != null) WriteReturns(ref bits, ref writer, _returns);
+            bits.Write(ref writer, _hasTimers);
+            if (_hasTimers) WriteTimers(ref bits, ref writer, _timers);
+            bits.Write(ref writer, _hasReturns);
+            if (_hasReturns) WriteReturns(ref bits, ref writer, _returns);
 
-            bits.Write(ref writer, _units.Length, CountBits);
+            bits.Write(ref writer, _units.Count, CountBits);
             int last = 0;
-            foreach (var change in _units)
+            for (int i = 0; i < _units.Count; i++)
             {
+                var change = _units[i];
                 WriteId(ref bits, ref writer, change.Unit.Id, ref last);
                 bits.Write(ref writer, change.IsNew);
                 if (change.IsNew) change.Unit.WriteKind(ref bits, ref writer);
                 else bits.Write(ref writer, (int)change.Parts, EntityIds.IsCamp(change.Unit.Id) ? 5 : 4);
                 change.Unit.WriteParts(ref bits, ref writer, change.Parts);
             }
-            bits.Write(ref writer, _gone.Length, CountBits);
+            bits.Write(ref writer, _gone.Count, CountBits);
             last = 0;
-            foreach (int id in _gone) WriteId(ref bits, ref writer, id, ref last);
+            for (int i = 0; i < _gone.Count; i++) WriteId(ref bits, ref writer, _gone[i], ref last);
             bits.Flush(ref writer);
         }
 
-        private static void WriteTimers(ref BitWriter bits, ref WireWriter writer, CampTimerSnapshot[] timers)
+        private static void WriteTimers(ref BitWriter bits, ref WireWriter writer, KeptList<CampTimerSnapshot> timers)
         {
-            bits.Write(ref writer, timers.Length, TimerCountBits);
+            bits.Write(ref writer, timers.Count, TimerCountBits);
             int last = 0;
-            foreach (var timer in timers)
+            for (int i = 0; i < timers.Count; i++)
             {
+                var timer = timers[i];
                 WriteId(ref bits, ref writer, timer.CampId, ref last);
                 bits.Write(ref writer, timer.Kind - CampTimerKind.Standing, TimerKindBits);
                 if (timer.Kind == CampTimerKind.Returns) bits.Write(ref writer, timer.ReturnTick, NumberBits);
             }
         }
 
-        private static void WriteReturns(ref BitWriter bits, ref WireWriter writer, HeroReturn[] returns)
+        private static void WriteReturns(ref BitWriter bits, ref WireWriter writer, KeptList<HeroReturn> returns)
         {
             for (int id = EntityIds.FirstHero, next = 0; id < EntityIds.FirstHero + WorldState.SeatCount; id++)
             {
-                bool isDead = next < returns.Length && returns[next].HeroId == id;
+                bool isDead = next < returns.Count && returns[next].HeroId == id;
                 bits.Write(ref writer, isDead);
                 if (isDead) bits.Write(ref writer, returns[next++].Tick, NumberBits);
             }
@@ -201,62 +218,54 @@ namespace Relay.Protocol
             return last = id;
         }
 
-        /// <summary>The values are checked by <see cref="Check"/>, once the whole message is there.</summary>
-        public static MatchChange? Read(ref WireReader reader, int tick)
+        /// <summary>Writes over what was in it. False when it is no whole message. The values are checked by <see cref="Check"/>, once all of it is there.</summary>
+        public bool Read(ref WireReader reader, int tick, SnapshotPool? pool)
         {
             var bits = new BitReader();
-            int? gold = null;
-            MatchPhase? phase = null;
-            CampTimerSnapshot[]? timers = null;
-            HeroReturn[]? returns = null;
-            if (bits.Read(ref reader)) gold = bits.Read(ref reader, NumberBits);
-            BagSnapshot? bag = null;
+            _timers.Clear();
+            _returns.Clear();
+            _units.Clear();
+            _gone.Clear();
+            _gold = bits.Read(ref reader) ? bits.Read(ref reader, NumberBits) : (int?)null;
+            _bag = null;
             if (bits.Read(ref reader))
             {
-                var slots = new ItemId[ItemTable.SlotCount];
-                for (int i = 0; i < slots.Length; i++) slots[i] = (ItemId)bits.Read(ref reader, ItemBits);
-                bag = new BagSnapshot(slots, bits.Read(ref reader, NumberBits), bits.Read(ref reader, UndoBits));
+                for (int i = 0; i < _slots.Length; i++) _slots[i] = (ItemId)bits.Read(ref reader, ItemBits);
+                int spent = bits.Read(ref reader, NumberBits), undo = bits.Read(ref reader, UndoBits);
+                _bag = pool == null ? new BagSnapshot(_slots, spent, undo) : pool.BagOf(_slots, spent, undo);
             }
+            _phase = null;
             if (bits.Read(ref reader))
             {
                 var status = (MatchStatus)bits.Read(ref reader, StatusBits);
                 Team? holder = bits.Read(ref reader) ? bits.Read(ref reader) ? Team.Red : Team.Blue : (Team?)null;
-                phase = new MatchPhase(status, holder, holder.HasValue ? bits.Read(ref reader, RingBits) : 0);
+                _phase = new MatchPhase(status, holder, holder.HasValue ? bits.Read(ref reader, RingBits) : 0);
             }
             int last = 0;
-            if (bits.Read(ref reader))
+            _hasTimers = bits.Read(ref reader);
+            for (int left = _hasTimers ? bits.Read(ref reader, TimerCountBits) : 0; left > 0; left--)
             {
-                timers = new CampTimerSnapshot[bits.Read(ref reader, TimerCountBits)];
-                for (int i = 0; i < timers.Length; i++)
-                {
-                    int id = ReadId(ref bits, ref reader, ref last);
-                    var kind = CampTimerKind.Standing + bits.Read(ref reader, TimerKindBits);
-                    timers[i] = new CampTimerSnapshot(id, kind, kind == CampTimerKind.Returns ? bits.Read(ref reader, NumberBits) : 0);
-                }
+                int id = ReadId(ref bits, ref reader, ref last);
+                var kind = CampTimerKind.Standing + bits.Read(ref reader, TimerKindBits);
+                _timers.Add(new CampTimerSnapshot(id, kind, kind == CampTimerKind.Returns ? bits.Read(ref reader, NumberBits) : 0));
             }
-            if (bits.Read(ref reader))
-            {
-                var dead = new List<HeroReturn>();
-                for (int id = EntityIds.FirstHero; id < EntityIds.FirstHero + WorldState.SeatCount; id++)
-                    if (bits.Read(ref reader)) dead.Add(new HeroReturn(id, bits.Read(ref reader, NumberBits)));
-                returns = dead.ToArray();
-            }
+            _hasReturns = bits.Read(ref reader);
+            for (int id = EntityIds.FirstHero; _hasReturns && id < EntityIds.FirstHero + WorldState.SeatCount; id++)
+                if (bits.Read(ref reader)) _returns.Add(new HeroReturn(id, bits.Read(ref reader, NumberBits)));
 
-            var units = new UnitChange[bits.Read(ref reader, CountBits)];
             last = 0;
-            for (int i = 0; i < units.Length; i++)
+            for (int left = bits.Read(ref reader, CountBits); left > 0; left--)
             {
                 int id = ReadId(ref bits, ref reader, ref last);
                 bool isNew = bits.Read(ref reader);
                 // The kind is part of what a new one says, so its other parts are read after it.
                 var parts = isNew ? PartsOf(id) : (UnitParts)bits.Read(ref reader, EntityIds.IsCamp(id) ? 5 : 4);
-                units[i] = new UnitChange(UnitSnapshot.Read(ref bits, ref reader, id, tick, isNew, parts), isNew, parts);
+                _units.Add(new UnitChange(UnitSnapshot.Read(ref bits, ref reader, id, tick, isNew, parts), isNew, parts));
             }
-            var gone = new int[bits.Read(ref reader, CountBits)];
             last = 0;
-            for (int i = 0; i < gone.Length; i++) gone[i] = ReadId(ref bits, ref reader, ref last);
+            for (int left = bits.Read(ref reader, CountBits); left > 0; left--) _gone.Add(ReadId(ref bits, ref reader, ref last));
             if (!bits.IsRestEmpty) reader.Fail();
-            return reader.Failed ? null : new MatchChange(gold, bag, phase, timers, returns, units, gone);
+            return !reader.Failed;
         }
 
         private readonly struct UnitChange

@@ -30,6 +30,7 @@ namespace Relay.Client
         private readonly ulong _matchId;
         private readonly List<SnapshotMessage> _baselines = new List<SnapshotMessage>(); // oldest first
         private int? _ack;
+        private readonly SnapshotPool _pool = new SnapshotPool();
         private readonly List<SnapshotMessage> _recent = new List<SnapshotMessage>();
         private readonly Queue<CombatEventMessage> _events = new Queue<CombatEventMessage>();
         private readonly Queue<OrderRefusedMessage> _refusals = new Queue<OrderRefusedMessage>();
@@ -66,6 +67,7 @@ namespace Relay.Client
         /// <summary>
         /// The last few snapshots, oldest first, for drawing movement between two of them (SPEC section 21: 2 snapshots behind).
         /// Lost ones are missing, so go by <see cref="SnapshotMessage.Tick"/>, not by position in the list.
+        /// <para>One that has left this list is written over by a later one. Whoever keeps one for longer than a frame takes a <see cref="SnapshotMessage.Copy"/>.</para>
         /// </summary>
         public IReadOnlyList<SnapshotMessage> Recent => _recent;
 
@@ -124,24 +126,49 @@ namespace Relay.Client
         /// </summary>
         public bool Apply(SnapshotMessage snapshot)
         {
+            bool isNew = TryApply(snapshot);
+            Drop(snapshot); // a delta has done its work, and a late one may be of no use
+            return isNew;
+        }
+
+        /// <summary>For <see cref="MessageCodec.Decode(System.ReadOnlySpan{byte}, MessageSender, SnapshotPool, out Message)"/>.</summary>
+        internal SnapshotPool Pool => _pool;
+
+        // Only one that is in neither list may be written over.
+        private void Drop(SnapshotMessage snapshot)
+        {
+            if (!_recent.Contains(snapshot) && !_baselines.Contains(snapshot)) _pool.GiveBack(snapshot);
+        }
+
+        private void DropFirst(List<SnapshotMessage> list)
+        {
+            var first = list[0];
+            list.RemoveAt(0);
+            Drop(first);
+        }
+
+        private bool TryApply(SnapshotMessage snapshot)
+        {
             // A full one that comes late can still be built on.
             if (snapshot.IsFull) Remember(snapshot);
             if (Newest != null && snapshot.Tick <= Newest.Tick) return false;
             if (!snapshot.IsFull)
             {
-                var baseline = _baselines.Find(s => s.Tick == snapshot.BaseTick);
+                SnapshotMessage? baseline = null;
+                foreach (var one in _baselines)
+                    if (one.Tick == snapshot.BaseTick) baseline = one;
                 if (baseline == null)
                 {
                     _ack = SnapshotAckMessage.NeedsFull;
                     return false;
                 }
-                _baselines.RemoveAll(s => s.Tick < baseline.Tick);
+                while (_baselines[0].Tick < baseline.Tick) DropFirst(_baselines);
                 // The server does not know yet that there is a newer one here. The answer was lost, or is on its way.
                 int newest = _baselines[_baselines.Count - 1].Tick;
                 if (newest > baseline.Tick) _ack = newest;
-                snapshot = snapshot.ApplyTo(baseline);
+                snapshot = _pool.Apply(snapshot, baseline);
             }
-            if (_recent.Count == RecentCount) _recent.RemoveAt(0);
+            if (_recent.Count == RecentCount) DropFirst(_recent);
             _recent.Add(snapshot);
             return true;
         }
@@ -152,14 +179,14 @@ namespace Relay.Client
             while (place > 0 && _baselines[place - 1].Tick >= full.Tick) place--;
             // Only before the start does a tick come twice, and then nothing has changed.
             if (place == _baselines.Count || _baselines[place].Tick != full.Tick) _baselines.Insert(place, full);
-            if (_baselines.Count > MaxBaselines) _baselines.RemoveAt(0);
+            if (_baselines.Count > MaxBaselines) DropFirst(_baselines);
             _ack = _baselines[_baselines.Count - 1].Tick;
         }
 
-        /// <summary>What to tell the server about the snapshots that arrived since the last call. False when there is nothing to say.</summary>
+        /// <summary>What to tell the server about the snapshots that arrived since the last call. False when there is nothing to say. Send it at once: the next call writes over it.</summary>
         public bool TryTakeAck(out SnapshotAckMessage? ack)
         {
-            ack = _ack is int tick ? new SnapshotAckMessage(tick) : null;
+            ack = _ack is int tick ? _pool.AckOf(tick) : null;
             _ack = null;
             return ack != null;
         }

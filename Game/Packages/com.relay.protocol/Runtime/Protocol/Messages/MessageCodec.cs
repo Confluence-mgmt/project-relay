@@ -49,7 +49,10 @@ namespace Relay.Protocol
         /// <param name="bytes">One message, no more and no less.</param>
         /// <param name="sender">The other side. A client can never pass off a snapshot or a result as its own.</param>
         /// <param name="message">Fully read and checked.</param>
-        public static MessageRefusal Decode(ReadOnlySpan<byte> bytes, MessageSender sender, out Message? message)
+        public static MessageRefusal Decode(ReadOnlySpan<byte> bytes, MessageSender sender, out Message? message) => Decode(bytes, sender, null, out message);
+
+        /// <summary>The same, but a snapshot is one of the pool. Give it back when nobody needs it any more.</summary>
+        public static MessageRefusal Decode(ReadOnlySpan<byte> bytes, MessageSender sender, SnapshotPool? pool, out Message? message)
         {
             message = null;
             var reader = new WireReader(bytes);
@@ -72,7 +75,7 @@ namespace Relay.Protocol
             {
                 case MessageType.Join: refusal = JoinMessage.Read(ref reader, out read); break;
                 case MessageType.Command: refusal = CommandMessage.Read(ref reader, out read); break;
-                case MessageType.Snapshot: refusal = SnapshotMessage.Read(ref reader, out read); break;
+                case MessageType.Snapshot: refusal = SnapshotMessage.Read(ref reader, pool, out read); break;
                 case MessageType.CombatEvent: refusal = CombatEventMessage.Read(ref reader, out read); break;
                 case MessageType.Finish: refusal = FinishMessage.Read(ref reader, out read); break;
                 case MessageType.Seat: refusal = SeatMessage.Read(ref reader, out read); break;
@@ -84,10 +87,9 @@ namespace Relay.Protocol
                 case MessageType.JoinRefused: refusal = JoinRefusedMessage.Read(ref reader, out read); break;
                 default: refusal = OrderRefusedMessage.Read(ref reader, out read); break;
             }
-            if (refusal != MessageRefusal.None) return refusal;
-            if (read == null || !reader.IsComplete) return MessageRefusal.BadLength;
-            refusal = read.Check();
+            if (refusal == MessageRefusal.None) refusal = read == null || !reader.IsComplete ? MessageRefusal.BadLength : read.Check();
             if (refusal == MessageRefusal.None) message = read;
+            else if (read is SnapshotMessage bad) pool?.GiveBack(bad);
             return refusal;
         }
     }

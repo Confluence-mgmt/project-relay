@@ -13,8 +13,12 @@ namespace Relay.Sim
         private int _tick = -1; // of the press it waits for
         private int _leftStrip = -1; // the tick of the last one it has thought about
         private BotWish _press;
+        private int _stepsFrom = -1, _stepsUntil = -1;
 
-        public void Forget() => _tick = -1;
+        public void Forget() => _tick = _stepsUntil = -1;
+
+        /// <summary>It is stepping out of the Smith's line, and until the strike has passed it does not walk back into it.</summary>
+        public bool IsStepping(int tick) => tick > _stepsFrom && tick <= _stepsUntil;
 
         public bool IsWaiting(int until) => _tick >= 0 && _tick <= until;
 
@@ -24,6 +28,46 @@ namespace Relay.Sim
             if (_tick < 0 || tick < _tick) return null;
             _tick = -1;
             return _press;
+        }
+
+        /// <summary>
+        /// The Smith strikes to a beat, so nobody has to react to him: whoever stands in front decides before the strike how to meet it, and is early or late by as much
+        /// as his hand is. With a guard he blocks. Without one he steps off the line when it no longer turns.
+        /// </summary>
+        private void MeetSmith(BotScene scene)
+        {
+            var memory = scene.Memory;
+            if (!scene.View.Smith.IsHere || scene.View.Smith.IsKneeling || !(BotSmith.NextStrike(scene.Tick) is int leaves) || memory.SmithAnswered == leaves) return;
+            int distance = scene.DistanceTo(SmithState.Place), lands = leaves + BotSmith.FlightTicks(distance, scene.Me.Def.RadiusMm);
+            if (leaves - scene.Tick > LongestTicks || distance > SmithState.PitRadiusMm || !IsNearestToSmith(scene, distance)) return;
+            int error = memory.Smith.Next(2 * scene.Skill.GuardErrorTicks + 1) - scene.Skill.GuardErrorTicks;
+            if (BotSmith.GuardFor(scene, lands) is AbilitySlot guard)
+            {
+                memory.SmithAnswered = leaves;
+                if (memory.Smith.Next(100) >= scene.Skill.SmithPercent) return;
+                var def = scene.Me.Def.Ability(guard)!.Guard!.Value;
+                _tick = Math.Max(scene.Tick, def.IsHeld ? leaves - SmithClock.LockTicks + error : lands - def.WindowTicks / 2 + error);
+                // Where the guard points the blow flies back.
+                Vec2 aim = SmithState.Place - scene.Me.Place;
+                if (scene.NearestFoe(SmithWaves.Return.RangeMm) is SeenHero foe) aim = foe.Place - scene.Me.Place;
+                _press = BotWish.Cast(new BotAttack(guard, aim));
+                memory.SmithLands = lands;
+                return;
+            }
+            memory.SmithAnswered = leaves;
+            if (memory.Smith.Next(100) >= scene.Skill.SmithPercent || !Direction.TryFrom(scene.Me.Place - SmithState.Place, out var away)) return;
+            _tick = Math.Max(scene.Tick, leaves - SmithClock.LockTicks + 1 + Math.Abs(error));
+            (_stepsFrom, _stepsUntil) = (_tick, lands);
+            _press = BotWish.Walk(scene.Me.Place + new Vec2((int)(-(long)away.Y * StepMm / Direction.Scale), (int)((long)away.X * StepMm / Direction.Scale)));
+        }
+
+        private static bool IsNearestToSmith(BotScene scene, int distance)
+        {
+            foreach (var friend in scene.View.Friends)
+                if (friend.Id != scene.Me.Id && Ranges.InRange(SmithState.Place, friend.Place, distance - 1)) return false;
+            foreach (var foe in scene.Foes)
+                if (Ranges.InRange(SmithState.Place, foe.Place, distance - 1)) return false;
+            return true;
         }
 
         public BotWish? Answer(BotScene scene)
@@ -40,6 +84,7 @@ namespace Relay.Sim
                 bool isLeft = (long)line.X * there.Y - (long)line.Y * there.X >= 0;
                 return BotWish.Walk(scene.Me.Place + Direction.From(isLeft ? new Vec2(-line.Y, line.X) : new Vec2(line.Y, -line.X)).Offset(StepMm));
             }
+            if (_tick < 0) MeetSmith(scene);
             foreach (var foe in scene.Foes)
             {
                 if (!(Blow(scene, foe) is int landTick) || memory.AnsweredUntil[foe.Index] > scene.Tick) continue;
@@ -73,6 +118,7 @@ namespace Relay.Sim
         {
             var cast = scene.Me.Cast!.Value;
             int age = scene.Tick - cast.StartTick;
+            if (scene.Memory.SmithLands + 1 >= scene.Tick && !scene.View.Smith.IsKneeling) return true;
             Direction.TryFrom(cast.Aim, out var front);
             foreach (var foe in scene.Foes)
             {

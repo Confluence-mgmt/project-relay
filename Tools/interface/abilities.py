@@ -92,7 +92,8 @@ def face(im, seed=1, zoom=None, size=512, colour=(58, 62, 74), eyes=(.5, .5), lo
     out,rel=strokes(whole,al,near,seed); relief=cv2.GaussianBlur(rel,(0,0),.7); hair=lic(whole,np.ones((N,N,1),'f4'),seed,14); out=out*(1+(.022*hair+.045*relief)*(1-.5*near))[...,None]
     out=np.clip(out+(out-cv2.GaussianBlur(out,(0,0),2.2))*.6,0,1); return Image.fromarray((out*255+.5).astype('u1')).resize((size,size),Image.LANCZOS)
 FACES = dict(jinwoo=dict(seed=3, zoom=(.22, .17, .86, .81), colour=(150, 72, 40), eyes=(.655, .52), look=[(.62, .535, .004, .016, .03), (.69, .515, -.004, .010, .03), (.725, .80, .012, -.020, .03)]), braum=dict(seed=4, zoom=(.08, .20, .80, .92), colour=(58, 80, 120), eyes=(.50, .60), look=[(.44, .575, .004, .012, .035), (.58, .575, -.004, .012, .03)]), kite=dict(seed=5, zoom=(.10, .12, .86, .88), colour=(82, 100, 58), eyes=(.40, .56), look=[(.40, .525, .003, .010, .03), (.45, .53, -.003, .010, .03)]))
-if __name__ == "__main__":      # python3 abilities.py <folder of heads from shoot.py> <folder of icons>: paints every head there is
+if __name__ == "__main__":      # python3 abilities.py <folder of heads from shoot.py> <folder of icons>: paints every head and the three moves of Jinwoo
     import sys
     from pathlib import Path
+    for n, name, how in (("q0", "jinwoo_q", gauntlet), ("e0", "jinwoo_e", step), ("dragon", "jinwoo_r", dragon)): f = Path(sys.argv[1])/f"{n}.png"; f.exists() and how(Image.open(f)).save(Path(sys.argv[2])/f"{name}.png")
     for n, z in FACES.items(): f = Path(sys.argv[1])/f"{n}.png"; f.exists() and face(Image.open(f), **z).save(Path(sys.argv[2])/f"portrait-{n}.png")

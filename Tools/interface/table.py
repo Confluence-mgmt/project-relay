@@ -23,4 +23,4 @@ def dead(world, left):
     """The world without its colour, darker to the edges."""
     a = np.asarray(world.convert("RGB"), "f4"); g = a.mean(-1, keepdims=True); h, w = g.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]; v = np.clip(1.15-np.hypot((xx/w-.5)*1.5, (yy/h-.5)*1.3), .25, 1)[..., None]; return Image.fromarray(np.clip((g*.92+a*.08)*(.92, .97, 1.08)*.72*v, 0, 255).astype("u1"))
 def returns(im, left, by, whole=26):
-    x, y = 960, 700; place(im, panel(420, 74, "dark", cut=10, lift=7, seed=71), x-210, y-37); write(im, (x, y-13), f"You return in {left}", "show", 28, (255, 236, 200), "mm", 2); write(im, (x, y+12), by, "text", 13, QUIET, "mm", 1); lay(im, bar(396, 4, 1-left/whole, (222, 170, 84), gloss=0), (x-198, y+27))
+    x, y = 960, 700; place(im, panel(420, 74, "dark", cut=10, lift=7, seed=71), x-210, y-37); write(im, (x, y-13), f"Respawning in {left} s", "show", 28, (255, 236, 200), "mm", 2); write(im, (x, y+12), by, "text", 13, QUIET, "mm", 1); lay(im, bar(396, 4, 1-left/whole, (222, 170, 84), gloss=0), (x-198, y+27))

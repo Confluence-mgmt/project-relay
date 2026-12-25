@@ -27,7 +27,7 @@ def console(im, I, s):
     for i, (k, n, st, sec, share, ch) in enumerate(s["abilities"]):
         x = 899+77*i; icon(im, I[n], x, 914, 70, "brass" if st != "locked" else "steel", st, share, (255, 140, 40) if st == "ready" and ch == "lit" else None, None, wide=4, cut=7)
         if sec: write(im, (x+35, 948), sec, "strong", 30, (255, 246, 228), "mm", 3)
-        if st == "locked" and ch: lay(im, sign("lock", 24, "steel"), (x+19, 932)); write(im, (x+35, 972), ch, "strong", 13, (222, 214, 196), "mm", 2)
+        if st == "locked" and ch: lay(im, sign("lock", 24, "steel"), (x+19, 920)); write(im, (x+35, 961), ch, "strong", 13, (222, 214, 196), "mm", 2)
         key(im, x-6, 971, k, 21, st != "locked")
         if isinstance(ch, tuple):
             for j in range(ch[1]): b = badge(9, "brass"); q = (x+56-j*18, 977); lay(im, b, (q[0]-b.width/2, q[1]-b.height/2)); g = Image.new("RGBA", (16, 16)); ImageDraw.Draw(g).ellipse([2, 2, 13, 13], fill=(120, 214, 255, 255) if ch[1]-1-j < ch[0] else (24, 26, 32, 255)); lay(im, g.filter(ImageFilter.GaussianBlur(.6)), (q[0]-8, q[1]-8))
@@ -90,7 +90,7 @@ def middle(im, I, s):
 def tint(g, t, on): c = np.asarray(g, "f4").copy(); l = c[..., :3].mean(-1, keepdims=True); c[..., :3] = np.clip(l*(np.array([.62, 1.05, 1.9]) if t == 0 else np.array([1.9, .66, .52]))*1.15, 0, 255) if on else l*.42; return Image.fromarray(c.astype("u1"))
 def news(im, I, s):
     a, b, head, sub = s; x, y, w = 960, 98, 2*int((int(font("strong", int(13*LARGER[0]+.5)).getlength(sub))+212)/2); r = Relief(w, 80, seed=41); m = r.poly([(56, 18), (w-56, 18), (w-30, 40), (w-56, 62), (56, 62), (30, 40)]); r.slab(m, "steel", 6, 5, base=0, dent=.45); r.slab(r.rim(m, 3.4, 5), "brass", 1.4, 1, dent=0); r.carve(np.where(r.inside(m) > 7, 1., 0), 2.5, 2, "dark"); lay(im, r.picture(shadow=14, ember=.6), (x-w/2, y-40))
-    portrait(im, I[a], x-w/2+50, y, 56, "brass", 4, BLUE); portrait(im, I[b], x+w/2-50, y, 56, "steel", 4, RED, True); write(im, (x, y-8), head, "show", 25, (255, 240, 208), "mm", 2, gradient=(255, 204, 120)); write(im, (x, y+10), sub, "strong", 13, (222, 216, 200), "mm", 1)
+    portrait(im, I[a], x-w/2+50, y, 56, "brass", 4, BLUE); portrait(im, I[b], x+w/2-50, y, 56, "steel", 4, RED, True); write(im, (x, y-10), head, "show", 25, (255, 240, 208), "mm", 2, gradient=(255, 204, 120)); write(im, (x, y+11.5), sub, "strong", 13, (222, 216, 200), "mm", 1)
 def overhead(im, x, y, name, lv, hp, full, team, was=None, shield=0, me=False, w=112):
     w, tall = (134, 15) if me else (w, 12)
     """Level, name and life over a hero. A mark every hundred, a heavy one every thousand."""

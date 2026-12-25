@@ -1,5 +1,5 @@
 """Puts the full pictures together, for the judge and as the drawing the builders work from.   python3 mock.py <folder with the pieces> <out folder> [ItemTable.cs]
-The folder holds: icons/ (finish.py, then abilities.py for the portraits), art/ (shoot.py), film.png (a frame of the game with the heroes), empty.png (the same place without them)."""
+The folder holds: icons/ (finish.py, then abilities.py for portraits, Q, E and R), art/ (shoot.py), film.png (a frame of the game with the heroes), empty.png (the same place without them)."""
 import math, sys
 from pathlib import Path
 import abilities as ab, shop, table
@@ -7,7 +7,7 @@ from fight import *
 HERE, OUT = Path(sys.argv[1]), Path(sys.argv[2]); HERE_ = Path(__file__).resolve().parents[2]; W, H = 1920, 1080; PX = W/34; art = lambda n: Image.open(HERE/f"art/{n}.png")
 at = lambda x, y, z=0: (W/2+x*PX, H/2-(y*math.sin(math.radians(55))+z*math.cos(math.radians(55)))*PX)
 I = {f.stem: Image.open(f).convert("RGBA") for f in (HERE/"icons").glob("*.png")}
-I |= {k: v.convert("RGBA") for k, v in dict(q=ab.gauntlet(art("q0")), e=ab.step(art("e0")), r=ab.dragon(art("dragon")), jin=I["portrait-jinwoo"], braum=I["portrait-braum"], kite=I["portrait-kite"]).items()}; I["portrait"] = I["jin"]; I["w"] = I["jinwoo_w"]
+I |= {k: v.convert("RGBA") for k, v in dict(q=I["jinwoo_q"], e=I["jinwoo_e"], r=I["jinwoo_r"], jin=I["portrait-jinwoo"], braum=I["portrait-braum"], kite=I["portrait-kite"]).items()}; I["portrait"] = I["jin"]; I["w"] = I["jinwoo_w"]
 WHO = [("Braum", 9, 1130, 1390, 1, None, (.15, 2.5)), ("Jinwoo", 9, 520, 1160, 0, 640, (2.95, 2.6)), ("Kite", 8, 930, 1070, 1, None, (-8.4, -1.9)), ("Kite", 8, 330, 1070, 0, 642, (4.95, -1.5))]
 MINIONS = [(-5.0, 3.3, 1, .8), (-6.4, 2.5, 1, .8), (-6.9, 3.9, 1, .45), (-3.2, 3.9, 1, .8), (7.4, 3.2, 0, .6), (8.7, 2.1, 0, .6), (9.6, 3.7, 0, 1), (7.6, -3.6, 0, .6), (9.0, -2.6, 0, 1)]
 FIGHT = dict(xp=.62, level=9, stats=[("ad", "148", 1), ("ap", "0", 0), ("armor", "68", 1), ("mr", "49", 1), ("as", "1.12", 0), ("haste", "14", 0), ("crit", "0%", 0), ("move", "5.9", 0)], passive=("iron_body", 7), abilities=[("Q", "q", "cool", "3", .45, None), ("W", "w", "ready", None, None, None), ("E", "e", "ready", None, None, (1, 2)), ("R", "r", "cool", "54", .985, None)], hp=787, max=1270, was=914, regen="+1", layers=(7, 10),
@@ -34,7 +34,7 @@ def frame(world, home=False, size=(W, H), k=1., extra=None, early=False, me=None
     a = np.asarray(all_, "f4")/255; a = np.concatenate([a[..., :3]*a[..., 3:], a[..., 3:]], -1); import cv2; a = cv2.resize(a, size, interpolation=cv2.INTER_AREA) if k != 1 else a; o = np.asarray(out, "f4")[..., :3]/255; SMALLEST[0] = 0; LARGER[0] = 1.; return Image.fromarray((np.clip(o*(1-a[..., 3:])+a[..., :3], 0, 1)*255+.5).astype("u1"))
 PRICE, FROM = shop.table(sys.argv[3] if len(sys.argv) > 3 else HERE_/"Game/Packages/com.relay.core/Runtime/Sim/Items/ItemTable.cs")
 INTO = [k for k, f in FROM.items() if "heart_stone" in f]
-SHOP = dict(gold=1890, prices=PRICE, **{"from": FROM}, have=["plate_scrap", "heart_stone"], pay=dict(nettle_mail=1750, ring_coat=500), where="You are home", spec="Iron Body", next=("ring_coat", "nettle_mail"), share=700/2450, left=1750, build=[("unfallen_sash", "have"), ("iron_soles", "have"), ("nettle_mail", "now"), ("grudgebearer", "later"), ("hushcloak", "later"), ("slowheart", "later")], own=dict(unfallen_sash=1, iron_soles=1, heart_stone=1, plate_scrap=1), star=dict(nettle_mail=3, grudgebearer=4, hushcloak=5, slowheart=6), sel="nettle_mail", role="Tank  ·  finished item",
+SHOP = dict(gold=1890, prices=PRICE, **{"from": FROM}, have=["plate_scrap", "heart_stone"], pay=dict(nettle_mail=1750, ring_coat=500), where="In base", spec="Iron Body", next=("ring_coat", "nettle_mail"), share=700/2450, left=1750, build=[("unfallen_sash", "have"), ("iron_soles", "have"), ("nettle_mail", "now"), ("grudgebearer", "later"), ("hushcloak", "later"), ("slowheart", "later")], own=dict(unfallen_sash=1, iron_soles=1, heart_stone=1, plate_scrap=1), star=dict(nettle_mail=3, grudgebearer=4, hushcloak=5, slowheart=6), sel="nettle_mail", role="Tank  ·  finished item",
     stats=[("armor", "17 armor", "51  >  65"), ("health", "65 health", "1,270  >  1,310")], passive=("Sting", ["Enemies who hit you with basic attacks take", "8 + 10% of your armor as magic damage and", "heal 40% less for 3 seconds."]), bag=["iron_soles", "unfallen_sash", "heart_stone", "plate_scrap", None, None])
 def shop_open(im):
     shop.draw(im, I, SHOP); shop.tip(im, I, "heart_stone", 1520, 560, SHOP, ("health", "25 health"), INTO); shop.pointer(im, 634, 690)
@@ -47,7 +47,7 @@ def cards(im, what=UP, left=14, y1=1068):
     w = 396; h = 50+19*len(what[0][2]); x = 14; y = y1-2*h-8
     for i, (n, p, lines) in enumerate(what):
         q = y+i*(h+8); place(im, panel(w, h, "dark", cut=8, lift=6, seed=91+i), x, q); icon(im, I[p], x+12, q+12, 48 if len(lines) < 3 else 60, "brass", wide=3); e = write(im, (x+84, q+23), n, "show", 24, (255, 236, 200), "lm", 1, gradient=(236, 186, 110)); key(im, x+w-38, q+11, str(i+1), 26)
-        if i == 0: write(im, (x+w-50, q+24), f"taken in {left} s", "strong", 14, (255, 206, 120), "rm", 1); lay(im, bar(w-16, 4, left/15, (222, 170, 84), gloss=0), (x+8, q+h-8))
+        if i == 0: write(im, (x+w-50, q+24), f"Auto-pick in {left} s", "strong", 14, (255, 206, 120), "rm", 1); lay(im, bar(w-16, 4, left/15, (222, 170, 84), gloss=0), (x+8, q+h-8))
         for j, (k, t) in enumerate(lines): yy = q+48+19*j; e = write(im, (x+84, yy), k, "strong", 12, INK[k], "lm", 1); write(im, (e+7, yy), t, "text", 12, PARCH, "lm", 1)
 def smith(im): w, sx, sy = 400, 960, 64; place(im, panel(w, 40, "dark", cut=9, lift=6, seed=93), sx-w/2, sy-14); lay(im, sign("anvil", 22), (sx-w/2+14, sy-9)); write(im, (sx-w/2+50, sy+6), "The Smith kneels  28 s", "show", 21, (255, 214, 150), "lm", 1); key(im, sx+66, sy-5, "F", 22); write(im, (sx+96, sy+6.5), "hold to claim", "strong", 14, PARCH, "lm", 1)
 T3 = lambda rows: [tuple(r) for r in rows]

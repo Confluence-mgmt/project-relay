@@ -29,7 +29,7 @@ def draw(im, I, s):
         yy = y+62*i
         if st == "now": a = np.zeros((58, lw-16, 4), "u1"); a[..., :3] = (212, 150, 66); a[..., 3] = np.linspace(66, 6, lw-16)[None]; lay(im, Image.fromarray(a, "RGBA"), (lx+8, yy-1))
         icon(im, I[k], lx+20, yy+5, 46, "brass" if st != "later" else "steel", "ready", wide=3); write(im, (lx+78, yy+20), NAMES[k], "strong", 16, PARCH if st != "have" else (170, 214, 150), "lm", 1)
-        if st == "have": write(im, (lx+78, yy+40), "you have it", "text", 13, (136, 178, 120), "lm", 1)
+        if st == "have": write(im, (lx+78, yy+40), "Owned", "text", 13, (136, 178, 120), "lm", 1)
         elif st == "now": lay(im, bar(116, 7, s["share"], (232, 168, 60)), (lx+78, yy+37)); write(im, (lx+204, yy+40), f"{s['left']:,} left", "strong", 13, (255, 206, 120), "lm", 1)
         else: price(im, lx+78, yy+40, P[k], gold >= P[k], 14, "lm")
         if i < len(s["build"])-1: ImageDraw.Draw(im).line([(lx+43, yy+56), (lx+43, yy+61)], fill=(150, 112, 60, 255), width=2)
@@ -63,12 +63,12 @@ def draw(im, I, s):
         got = deep and k in have; got and have.remove(k); x = x0+wide(k)*step/2; kids = [] if got and deep > 1 else s["from"].get(k, []); at = x0; mid = []
         for c in kids: mid.append(grow(c, at, deep+1)); at += wide(c)*step
         if mid: x = (mid[0]+mid[-1])/2; y0, y1 = rows[deep]+size[deep]+27, rows[deep+1]-5; ym = (y0+y1)/2; L([(x, y0), (x, ym)]); len(mid) > 1 and L([(mid[0], ym), (mid[-1], ym)]); [L([(m, ym), (m, y1)]) for m in mid]
-        z = size[deep]; y = rows[deep]; pay = s["left"] if not deep else s["pay"].get(k, P[k]); icon(im, I[k], int(x-z/2), int(y), z, "brass" if got else "steel", "ready", glow=(96, 210, 90) if got else None, wide=3); (lay(im, tick(), (x+z/2-13, y-7)), write(im, (x, y+z+13), "have", "strong", 13, (150, 226, 122), "mm", 1)) if got else price(im, x, y+z+13, pay, gold >= pay, 14); return x
+        z = size[deep]; y = rows[deep]; pay = s["left"] if not deep else s["pay"].get(k, P[k]); icon(im, I[k], int(x-z/2), int(y), z, "brass" if got else "steel", "ready", glow=(96, 210, 90) if got else None, wide=3); (lay(im, tick(), (x+z/2-13, y-7)), write(im, (x, y+z+13), "Owned", "strong", 13, (150, 226, 122), "mm", 1)) if got else price(im, x, y+z+13, pay, gold >= pay, 14); return x
     grow(k, rx+(rw-wide(k)*step)/2, 0)
     # the sum, so that nobody wonders where the rest of the price comes from
     have = list(s["have"]); need = [to_pay(c, P, s["from"], have) for c in s["from"][k]]; join_ = s["left"]-sum(need); yy = ty+316; write(im, (rx+20, yy), "Components", "text", 14, QUIET, "lm", 1); write(im, (rx+rw-20, yy), f"{sum(need):,}", "strong", 14, PARCH, "rm", 1); write(im, (rx+20, yy+20), "Combining", "text", 14, QUIET, "lm", 1); write(im, (rx+rw-20, yy+20), f"{join_:,}", "strong", 14, PARCH, "rm", 1)
     # the foot: what he owns, take back, sell, pay
-    fy = Y+H-78; write(im, (X+30, fy+18), "Your items", "show", 19, (240, 206, 140), "lm", 1); write(im, (X+30, fy+40), "right click sells", "text", 13, QUIET, "lm", 1)
+    fy = Y+H-78; write(im, (X+30, fy+18), "Your items", "show", 19, (240, 206, 140), "lm", 1); write(im, (X+30, fy+40), "Right-click to sell", "text", 13, QUIET, "lm", 1)
     for i, q in enumerate(s["bag"]): x = X+160+58*i; icon(im, I.get(q), x, fy+4, 48, "steel", wide=3)
     x = X+524; lay(im, button(126, 40, "steel"), (x-14, fy+8-14)); lay(im, coin(18), (x+10, fy+15)); write(im, (x+76, fy+28.5), "Sell", "show", 20, PARCH, "mm", 1); x += 140; lay(im, button(126, 40, "steel"), (x-14, fy+8-14)); lay(im, sign("undo", 18), (x+10, fy+14)); write(im, (x+74, fy+28.5), "Undo", "show", 20, PARCH, "mm", 1); key(im, x+100, fy+17, "Z", 20)
     lay(im, coin(34), (X+W-560+30, fy+7)); write(im, (X+W-486, fy+28), f"{gold:,}", "strong", 30, (255, 224, 120), "lm", 2); lay(im, button(366, 54), (rx-14, fy+1-14)); write(im, (rx+122, fy+27), "Buy", "show", 28, (255, 246, 226), "mm", 2); lay(im, coin(26), (rx+170, fy+10)); write(im, (rx+206, fy+28), f"{s['left']:,}", "strong", 24, (255, 232, 140), "lm", 2)

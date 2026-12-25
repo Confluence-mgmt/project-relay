@@ -30,13 +30,13 @@ def start(key, I):
     im = column(key, None); write(im, (96, 206), "Relay", "show", 128, (255, 240, 210), "lm", 3, gradient=(222, 160, 84)); text(im, 102, 304, "Three against three. Break their core.", 19, (206, 200, 184))
     loud(im, (100, 372, 560, 76), "Play with friends", 32); [quiet(im, (100, 464+92*i, 560, 76), t, 27) for i, t in enumerate(("Practice against bots", "Settings", "Quit"))]; online(im); return im
 def friends(key, I):
-    im = column(key, "Play with friends"); text(im, 100, 334, "You get a code. Your friends type it in and are with you."); quiet(im, (100, 372, 560, 76), "Create a room", 27); text(im, 100, 518, "Or type the code of a friend", 24, PARCH, face="show")
+    im = column(key, "Play with friends"); text(im, 100, 334, "You get a code. Friends enter it to join you."); quiet(im, (100, 372, 560, 76), "Create a room", 27); text(im, 100, 518, "Or enter a friend's code", 24, PARCH, face="show")
     for i in range(6): x = 100+95*i; box(im, x, 560, 85, 100); c = "K7"[i:i+1]; c and write(im, (x+42, 609), c, "show", 46, PARCH, "mm", 2); i == 2 and ImageDraw.Draw(im).rectangle([x+16, 646, x+69, 649], fill=(222, 170, 84))
     loud(im, (100, 680, 370, 64), "Join", 28, off=True); quiet(im, (486, 680, 174, 64), "Paste", 24); online(im); return im
 def box(im, x, y, w, h): place(im, panel(w, h, "hollow", cut=7, lift=5, seed=int(w)), x, y)
 SEATS = [("Michael", "Solo", "lead", 0), ("Suki", "Jungle", "", 0), (None, "Carry", "", 0), ("Bot", "Solo", "", 1), ("Bot", "Jungle", "", 1), (None, "Carry", "", 1)]
 def room(key, I):
-    im = back(key); title(im, 160, 54, "Your room"); quiet(im, (1500, 28, 260, 52), "Settings", 20); place(im, panel(1600, 200, "dark", cut=14, corner=44, lift=9, seed=44), 160, 104); text(im, 196, 152, "Room code", 26, (240, 206, 140), face="show"); text(im, 196, 190, "Read it out loud to your"); text(im, 196, 214, "friends, or send it to them.")
+    im = back(key); title(im, 160, 54, "Your room"); quiet(im, (1500, 28, 260, 52), "Settings", 20); place(im, panel(1600, 200, "dark", cut=14, corner=44, lift=9, seed=44), 160, 104); text(im, 196, 152, "Room code", 26, (240, 206, 140), face="show"); text(im, 196, 190, "Read it out to your"); text(im, 196, 214, "friends, or send it to them.")
     for i, (c, w) in enumerate(zip("K7MXRA", ("Kilo", "Seven", "Mike", "X-ray", "Romeo", "Alfa"))): x = 560+134*i; box(im, x, 122, 118, 126); write(im, (x+59, 184), c, "show", 84, (255, 238, 206), "mm", 3, gradient=(230, 178, 104)); text(im, x+59, 270, w, 15, QUIET, "mm")
     quiet(im, (1420, 134, 300, 60), "Copy code", 24, on=True); quiet(im, (1420, 212, 300, 60), "Hide code", 24)
     for t, (n, w) in enumerate((("Blue", "left side of the map"), ("Red", "right side of the map"))): x = 160+820*t; e = write(im, (x, 376), n, "show", 32, SIDE[t], "lm", 1); text(im, e+14, 380, w, 16)
@@ -44,7 +44,7 @@ def room(key, I):
         x, y = 160+i//3*820, 408+i % 3*116; w = 780; place(im, panel(w, 104, "hollow" if n is None else "dark", cut=8, lift=5, trim=n is not None, seed=45+(n is None)), x, y); c = SIDE[t]; ex = x+2 if t == 0 else x+w-8; g = Image.new("RGBA", (6, 80), (*c, 255)); lay(im, g, (ex, y+12))
         d = ImageDraw.Draw(im); cx = x+62; portrait(im, seal(n, c), cx, y+52, 62, "brass" if mark else "steel", 4, None); text(im, x+116, y+38, n or "Free", 26, (255, 222, 150) if mark else PARCH if n else (150, 148, 140), face="show"); text(im, x+116, y+70, role+("  ·  you, the leader" if mark else ""), 15)
         if mark: continue
-        two = [("Add bot", "Sit here")] if n is None else [("Take out", "Sit here")] if n == "Bot" else [("Take out", "Ask to swap")]; [quiet(im, (x+w-316+150*j, y+28, 138, 48), b, 15, face="strong") for j, b in enumerate(two[0])]
+        two = [("Add bot", "Sit here")] if n is None else [("Remove", "Sit here")] if n == "Bot" else [("Remove", "Ask to swap")]; [quiet(im, (x+w-316+150*j, y+28, 138, 48), b, 15, face="strong") for j, b in enumerate(two[0])]
     quiet(im, (160, 950, 210, 64), "Leave", 24); quiet(im, (386, 950, 230, 64), "Fill with bots", 24); text(im, 660, 982, "Bots", 17); [quiet(im, (716+128*i, 958, 120, 48), t, 15, on=i == 1, face="strong") for i, t in enumerate(("Beginner", "Regular", "Strong"))]
     text(im, 1300, 838, "Two seats are free. Bots can take them.", 16, QUIET, "lm"); loud(im, (1260, 938, 500, 84), "Start the match", 34); return im
 @lru_cache(20)
@@ -55,9 +55,9 @@ def seal(n, c):
     elif n: write(im, (48, 47), n[0], "show", 60, (255, 240, 210), "mm", 2)
     return im
 def ready(key, I):
-    im = room(key, I); im.alpha_composite(Image.new("RGBA", im.size, (4, 5, 8, 176))); x, y, w, h = 560, 300, 800, 440; place(im, panel(w, h, "dark", cut=16, corner=54, lift=9, seed=47), x, y); title(im, 960, y+66, "Ready to play?", 46, "mm"); text(im, 960, y+116, "Everybody has to say yes.  4 of 6", 17, QUIET, "mm")
+    im = room(key, I); im.alpha_composite(Image.new("RGBA", im.size, (4, 5, 8, 176))); x, y, w, h = 560, 300, 800, 440; place(im, panel(w, h, "dark", cut=16, corner=54, lift=9, seed=47), x, y); title(im, 960, y+66, "Ready to play?", 46, "mm"); text(im, 960, y+116, "Waiting for everyone  ·  4 of 6", 17, QUIET, "mm")
     for i, (n, on) in enumerate((("Michael", 0), ("Suki", 1), ("Ole", 0), ("Bot", 1), ("Bot", 1), ("Bot", 1))): c = SIDE[i//3]; portrait(im, seal(n, c), x+105+118*i, y+186, 58, "brass" if on else "steel", 4, c if on else None, not on); on and lay(im, tick2(), (x+121+118*i, y+196)); text(im, x+105+118*i, y+236, n, 15, PARCH if on else QUIET, "mm")
-    clock(im, x+60, y+270, w-120, .62, 8); loud(im, (x+60, y+330, 420, 72), "Ready", 34); quiet(im, (x+500, y+330, 240, 72), "Not now", 26); return im
+    clock(im, x+60, y+270, w-120, .62, 8); loud(im, (x+60, y+330, 420, 72), "Ready", 34); quiet(im, (x+500, y+330, 240, 72), "Decline", 26); return im
 def tick2(): import shop; return shop.tick()
 HERO = [("jinwoo", "jin", "Jinwoo", "Fights up close", "Blocks your hit and answers it", "Jungle"), ("braum", "braum", "Braum", "Protects his team", "Stands in front and takes the hits", "Solo"), ("kite", "kite", "Kite", "Shoots from far away", "Strong at a distance, weak up close", "Carry")]
 SHADE = dict(jinwoo=(104, 58, 44), braum=(54, 74, 108), kite=(72, 88, 54))
@@ -67,15 +67,15 @@ def pick(key, I):
         x, y, w, tall = 374+404*i, 176, 380, 548; on, gone = i == 0, i == 2; place(im, panel(w, tall, "dark", cut=12, corner=38 if on else 0, lift=8, seed=48+i), x, y); statue(im, I, h, x+12, y+12, w-24, 356, gone, shade=SHADE[h])
         if on: g = mask_shape(w+40, tall+40, lambda d, k: d.rectangle([20*k, 20*k, (w+20)*k, (tall+20)*k], outline=255, width=4*k)); q = Image.new("RGBA", g.size, (255, 178, 70, 0)); q.putalpha(ImageChops.lighter(g.point(lambda v: int(v*.8)), g.filter(ImageFilter.GaussianBlur(7)).point(lambda v: min(255, int(v*1.5))))); lay(im, q, (x-20, y-20))
         ink = (150, 148, 142) if gone else PARCH; write(im, (x+26, y+404), n, "show", 38, (150, 148, 142) if gone else (255, 236, 200), "lm", 2); text(im, x+26, y+440, a, 19, ink, face="strong"); text(im, x+26, y+468, b, 16); text(im, x+26, y+514, "Suki plays Kite" if gone else f"Best in: {role}", 15, PARCH if gone else (240, 196, 110), face="strong")
-    text(im, 40, 196, "Your team, Blue", 24, BLUE, face="show"); text(im, 1880, 196, "The other team", 24, RED, "rm", "show")
-    for t, rows in enumerate(((("Michael", "jin", "looks at Jinwoo", 1), ("Ole", None, "is picking", 0), ("Suki", "kite", "plays Kite", 0)), (("Bot", None, "picks last", 0), ("Bot", None, "picks last", 0), ("Ann", None, "is done", 0)))):
+    text(im, 40, 196, "Your team, Blue", 24, BLUE, face="show"); text(im, 1880, 196, "Enemy team", 24, RED, "rm", "show")
+    for t, rows in enumerate(((("Michael", "jin", "considering Jinwoo", 1), ("Ole", None, "picking", 0), ("Suki", "kite", "plays Kite", 0)), (("Bot", None, "picks last", 0), ("Bot", None, "picks last", 0), ("Ann", None, "locked in", 0)))):
         for i, (n, f, s, own) in enumerate(rows): x, y = (40 if t == 0 else 1580), 224+132*i; place(im, panel(300, 112, "dark", cut=8, lift=5, seed=52+own), x, y); lay(im, Image.new("RGBA", (6, 84), (*SIDE[t], 255)), (x+2 if t == 0 else x+292, y+14)); px = x+62 if t == 0 else x+238; portrait(im, I[f] if f else seal(None if n != "Bot" else n, SIDE[t]), px, y+56, 72, "brass" if own else "steel", 4); a = "lm" if t == 0 else "rm"; tx = x+112 if t == 0 else x+188; text(im, tx, y+42, n, 22, (255, 222, 150) if own else PARCH, a, "show"); text(im, tx, y+70, s, 14, QUIET, a)
     loud(im, (770, 760, 380, 72), "Lock in Jinwoo", 30); text(im, 960, 862, "You can still change your mind until you lock in.", 16, QUIET, "mm"); quiet(im, (40, 976, 200, 64), "Leave", 24); return im
 def loading(key, I):
-    im = back(key); title(im, 960, 84, "The match begins when everybody is there", 42, "mm"); text(im, 60, 256, "Blue", 32, BLUE, face="show"); text(im, 1860, 256, "Red", 32, RED, "rm", "show"); write(im, (960, 500), "VS", "show", 44, (240, 196, 120), "mm", 2)
+    im = back(key); title(im, 960, 84, "Waiting for all players", 42, "mm"); text(im, 60, 256, "Blue", 32, BLUE, face="show"); text(im, 1860, 256, "Red", 32, RED, "rm", "show"); write(im, (960, 500), "VS", "show", 44, (240, 196, 120), "mm", 2)
     for i, (n, h, role) in enumerate((("Michael", 0, "Solo"), ("Suki", 2, "Jungle"), ("Ole", 1, "Carry"), ("Bot", 1, "Solo"), ("Ann", 0, "Jungle"), ("Bot", 2, "Carry"))):
         x, y, w, tall = 40+i//3*966+i % 3*292, 290, 280, 430; k = HERO[h]; place(im, panel(w, tall, "dark", cut=10, lift=7, seed=55), x, y); statue(im, I, k[0], x+10, y+10, w-20, 300, shade=SHADE[k[0]]); lay(im, Image.new("RGBA", (w-40, 5), (*SIDE[i//3], 255)), (x+20, y+312)); text(im, x+w/2, y+342, n, 25, (255, 222, 150) if i == 0 else PARCH, "mm", "show"); text(im, x+w/2, y+372, k[2], 17, PARCH, "mm", "strong"); text(im, x+w/2, y+398, role, 14, QUIET, "mm")
-    text(im, 960, 776, "Looking for your seat in the match", 18, PARCH, "mm"); clock(im, 660, 806, 600, .7); text(im, 960, 838, "If somebody is missing in 42 seconds, all of you go back to the room.", 15, QUIET, "mm"); return im
+    text(im, 960, 776, "Joining the match", 18, PARCH, "mm"); clock(im, 660, 806, 600, .7); text(im, 960, 838, "If anyone is still missing in 42 s, everyone returns to the room.", 15, QUIET, "mm"); return im
 def menu(im):
     im = im.convert("RGBA"); im.alpha_composite(Image.new("RGBA", im.size, (4, 5, 8, 150))); x, y, w, h = 680, 270, 560, 500; place(im, panel(w, h, "dark", cut=16, corner=54, lift=9, seed=57), x, y); title(im, 960, y+58, "Menu", 44, "mm"); loud(im, (x+60, y+110, 440, 72), "Back to the match", 29); quiet(im, (x+60, y+198, 440, 72), "Settings", 27); quiet(im, (x+60, y+286, 440, 72), "Leave match", 27)
     [text(im, 960, y+396+24*i, t, 15, QUIET, "mm") for i, t in enumerate(("The match goes on while this is open.", "If you leave, a bot plays for you.", "You can come back until the match is over."))]; return im

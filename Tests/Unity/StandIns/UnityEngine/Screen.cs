@@ -19,6 +19,9 @@ namespace UnityEngine
         public static event LogCallback logMessageReceived;
         public static bool isEditor => true;
         public static string unityVersion => "";
+
+        /// <summary>Where a player's own files are. Here nobody has any.</summary>
+        public static string persistentDataPath { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "relay-nobody-" + System.Guid.NewGuid().ToString("N"));
         public static bool isFocused { get; set; } = true; // a test may take it away
         public static int targetFrameRate { get; set; }
         public static void Quit(int exitCode) { }

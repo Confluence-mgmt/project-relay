@@ -33,13 +33,18 @@ namespace Relay.Tools.Tests.Matches
             {
                 // By the minute, because a match can be over after ten.
                 int minutes = r.Ticks / 1_800;
-                Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] >= 2 * minutes, $"seat {seat} has {r.LastHits[seat]} last hits in {minutes} minutes"));
+                // Of 800 matches the worst had 1.3 a minute: a lane lost, some deaths, and a minute with the Smith. Below one he does nothing.
+                Assert.All(new[] { 0, 2, 3, 5 }, seat => Assert.True(r.LastHits[seat] >= minutes, $"seat {seat} has {r.LastHits[seat]} last hits in {minutes} minutes"));
                 // A jungler who fights and defends all the time may have 3 camps in 15 minutes: of 400 four had less than one in four minutes, the fewest
                 // was one in seven. One who does nothing shows up here, and whether they farm at all in the average below.
                 Assert.All(new[] { 1, 4 }, seat => Assert.True(r.Camps[seat] * 8 >= minutes, $"seat {seat} has {r.Camps[seat]} camps in {minutes} minutes"));
                 Assert.True(r.Takedowns.Sum() >= 2);
                 Assert.Contains(r.StructureHp, hp => hp != LaneNumbers.Of(UnitKind.Gate).MaxHp && hp != LaneNumbers.Of(UnitKind.Core).MaxHp);
             });
+            // Two a minute is normal. In 800 matches 3 seats of 100 had less (T-124), before the Smith 1 or 2, so among 32 of them there is often one.
+            var lanes = records.SelectMany(r => new[] { 0, 2, 3, 5 }.Select(seat => r.LastHits[seat] / (r.Ticks / 1_800.0))).ToArray();
+            Assert.True(lanes.Count(a => a < 2) * 10 <= lanes.Length, $"{lanes.Count(a => a < 2)} of {lanes.Length} have less than two last hits a minute");
+            Assert.True(lanes.Average() >= 2.5, $"{lanes.Average():0.0} last hits a minute");
             Assert.True(records.Average(r => (r.Camps[1] + r.Camps[4]) / 2.0) >= 6);
             // Equal teams end some of them themselves, and do not all wait for 15:00.
             Assert.InRange(records.Count(r => r.CoreFell) * 100 / Count, 25, 100);

@@ -43,6 +43,7 @@ namespace Relay.Client
         private const int FastestWalkPercent = 130;
 
         private const int WaysKept = 64; // more than it can ever be ahead
+        private const int LongestKept = 16; // longer ones are made anew
 
         private readonly OwnHeroRules _rules;
         private readonly Action _goOn; // made once: it runs on every frame
@@ -51,7 +52,9 @@ namespace Relay.Client
         private Simulation _simulation = null!;
         private readonly LeadClock _clock = new LeadClock();
         private readonly List<OwnOrder> _orders = new List<OwnOrder>(); // oldest first
-        private readonly Way[] _ways = new Way[WaysKept];
+        private readonly Way[] _ways = Enumerable.Range(0, WaysKept).Select(_ => new Way()).ToArray();
+        private readonly Vec2[][] _routes = Lengths<Vec2>(); // for his route after a snapshot, by length, so that nothing new is made
+        private readonly Status[][] _statuses = Lengths<Status>(); // the same
         private readonly List<StampedCommand> _commands = new List<StampedCommand>();
         private readonly Dash?[] _dashes = new Dash?[WorldState.SeatCount]; // of the others, by seat
 
@@ -60,7 +63,9 @@ namespace Relay.Client
         private int _targetId; // of the last attack order that the server has read, by its number in the snapshots
         private Vec2? _targetSeenAt;
         private bool _isOver, _isPaused;
-        private Kept? _kept;
+        private Kept? _kept; // one of the next two, so that no cast makes a new one
+        private readonly Kept _first = new Kept(), _second = new Kept();
+        private Kept _spare;
         private OwnOrder? _pressedF; // the last time. It is no order here: whether it does anything, only the server says
         private Vec2 _before; // where it stood when the last tick began. It is drawn between that and where it stands now
         private readonly List<Slide> _slides = new List<Slide>(); // what is left of them together is how far the drawn place is from the right one
@@ -70,6 +75,7 @@ namespace Relay.Client
         internal OwnHero(OwnHeroRules rules)
         {
             _rules = rules;
+            _spare = _first;
             _goOn = () =>
             {
                 _clock.Run(ClockOf(_nowMs), _newest!.Tick + MaxAheadTicks);
@@ -87,7 +93,7 @@ namespace Relay.Client
             // Only on tick 0 the structures and camps of the map would be put here. No snapshot has said anything of them.
             _world.Tick = 1;
             _units = new ShownUnits(_world, _rules.Map?.Field);
-            _simulation = new Simulation(_world, stages, _rules.Map);
+            _simulation = new Simulation(_world, stages, _rules.Map) { IsTickReused = true };
         }
 
         /// <summary>False before the first snapshot. Then nothing else here means anything.</summary>
@@ -205,10 +211,15 @@ namespace Relay.Client
             }
             catch (Exception e)
             {
-                _isPaused = true;
-                Faults++;
-                LastFault = e;
+                Pause(e);
             }
+        }
+
+        private void Pause(Exception why)
+        {
+            _isPaused = true;
+            Faults++;
+            LastFault = why;
         }
 
         /// <param name="snapshot">Full, and newer than the one before.</param>
@@ -222,7 +233,14 @@ namespace Relay.Client
             _newest = snapshot;
             _isPaused = false;
             OwnCorrection? correction = null;
-            Safely(() => correction = StartAgain(snapshot, earlier, wasPaused));
+            try // as Safely, but without a lambda, which would be a new object for each snapshot
+            {
+                correction = StartAgain(snapshot, earlier, wasPaused);
+            }
+            catch (Exception e)
+            {
+                Pause(e);
+            }
             if (correction.HasValue) Corrected?.Invoke(correction.Value);
         }
 
@@ -335,7 +353,7 @@ namespace Relay.Client
             }
             _before = Me.Position;
             _simulation.Step(_commands);
-            _ways[_world.Tick % WaysKept] = new Way(_world.Tick, Me);
+            _ways[_world.Tick % WaysKept].Remember(_world.Tick, Me);
         }
 
         /// <summary>Lets go of the orders the server has read, and learns from when it did.</summary>
@@ -367,13 +385,21 @@ namespace Relay.Client
                 if (order.Verb != Verb.Recall || Told.RecallStartTick >= readFrom) _kept = null;
                 return;
             }
-            var kept = new Kept(order, readFrom, snapshot.Tick - 1);
-            if (HasStarted(kept, slot, snapshot) || Waits(kept, snapshot)) _kept = kept;
+            var kept = _spare;
+            kept.Restart(order, readFrom, snapshot.Tick - 1);
+            if (HasStarted(kept, slot, snapshot) || Waits(kept, snapshot)) (_kept, _spare) = (kept, kept == _first ? _second : _first);
         }
 
         /// <summary>He claims the Smith, so F has taken away what waited before it, as a stop order does (SmithStage.Halt). The snapshot already says that he stands still.</summary>
         private bool IsTakenByF(Kept kept, SnapshotMessage snapshot) =>
-            _pressedF != null && _pressedF.Sequence > kept.Order.Sequence && _pressedF.Sequence <= snapshot.LastSequence && snapshot.Smith?.Claims.Any(c => c.HeroId == _seat + 1) == true;
+            _pressedF != null && _pressedF.Sequence > kept.Order.Sequence && _pressedF.Sequence <= snapshot.LastSequence && IsClaiming(snapshot.Smith);
+
+        private bool IsClaiming(SmithSnapshot? smith)
+        {
+            for (int i = 0; smith != null && i < smith.Claims.Count; i++)
+                if (smith.Claims[i].HeroId == _seat + 1) return true;
+            return false;
+        }
 
         private bool HasStarted(Kept kept, AbilitySlot slot, SnapshotMessage snapshot)
         {
@@ -395,8 +421,9 @@ namespace Relay.Client
             var state = own.Abilities[(int)slot];
             int held = own.Cast is CastSnapshot cast ? KeptCasts.HeldUntil(hero, cast.Slot, cast.StartTick) : 0;
             int stunned = 0, disabled = 0;
-            foreach (var status in own.Statuses)
+            for (int i = 0; i < own.Statuses.Count; i++) // foreach over an interface makes a new object
             {
+                var status = own.Statuses[i];
                 if (status.Kind == StatusKind.Stun) stunned = Math.Max(stunned, status.EndTick);
                 if (status.Kind == StatusKind.Stun || (status.Kind == StatusKind.Root && slot == AbilitySlot.E)) disabled = Math.Max(disabled, status.EndTick);
             }
@@ -418,7 +445,8 @@ namespace Relay.Client
             _world.Tick = snapshot.Tick;
             _units.Load(snapshot.Match);
             // Whose they are does not matter here, and nothing but the next snapshot says that one is gone too early.
-            _world.SetRamparts(snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
+            _world.SetRamparts(snapshot.Ramparts.Count == 0 ? Array.Empty<Rampart>()
+                : snapshot.Ramparts.Select(r => new Rampart(r.Team, EntityIds.None, 0, r.Place, Direction.From(r.Aim), r.LengthMm, r.WidthMm, r.RiseTick, r.EndTick)).ToArray());
             foreach (var hero in _world.Heroes)
             {
                 Clear(hero);
@@ -444,8 +472,8 @@ namespace Relay.Client
 
             // The snapshot does not say which way round a wall it goes. If it was right about this moment, it goes on along its way.
             var way = _ways[snapshot.Tick % WaysKept];
-            if (way.Tick == snapshot.Tick && Me.IsAlive) way.GiveTo(Me);
-            _ways[snapshot.Tick % WaysKept] = new Way(snapshot.Tick, Me);
+            if (way.Tick == snapshot.Tick && Me.IsAlive) way.GiveTo(Me, _routes);
+            way.Remember(snapshot.Tick, Me);
         }
 
         /// <summary>
@@ -586,7 +614,7 @@ namespace Relay.Client
             hero.RecallStartTick = seen.RecallStartTick;
             for (int slot = 0; slot < hero.Abilities.Length; slot++) hero.Abilities[slot] = own.Abilities[slot];
             if (own.Cast is CastSnapshot cast && Direction.TryFrom(cast.Aim, out var aim)) hero.Cast = new ActiveCast(cast.CastId, cast.Slot, cast.StartTick, aim, cast.DashStopped);
-            var statuses = new Status[own.Statuses.Count];
+            var statuses = Of(_statuses, own.Statuses.Count);
             for (int i = 0; i < statuses.Length; i++) statuses[i] = new Status(own.Statuses[i].Kind, EntityIds.None, own.Statuses[i].AmountBp, own.Statuses[i].EndTick);
             hero.Statuses = statuses;
             if (_kept is Kept kept)
@@ -614,8 +642,17 @@ namespace Relay.Client
             hero.Guard = null;
             hero.BrushRevealEndTick = 0;
             hero.NextSearchTick = 0;
-            default(Way).GiveTo(hero);
+            hero.Route = Array.Empty<Vec2>();
+            hero.RouteGoal = null;
+            hero.RoutePlace = default;
+            hero.WayLeftMm = 0;
+            hero.ProgressTick = 0;
         }
+
+        /// <summary>One array for each length, to be written over.</summary>
+        private static T[] Of<T>(T[][] kept, int length) => length > LongestKept ? new T[length] : kept[length];
+
+        private static T[][] Lengths<T>() => Enumerable.Range(0, LongestKept + 1).Select(length => length == 0 ? Array.Empty<T>() : new T[length]).ToArray();
 
         /// <summary>One error on its way to nothing. Each has its own time, so a small one after it does not hold it up.</summary>
         private readonly struct Slide
@@ -664,33 +701,40 @@ namespace Relay.Client
         /// <summary>A cast the server has read on one of these ticks and that may still wait.</summary>
         private sealed class Kept
         {
-            public Kept(OwnOrder order, int readFrom, int readTo)
+            public void Restart(OwnOrder order, int readFrom, int readTo)
             {
                 Order = order;
                 ReadFrom = readFrom;
                 ReadTo = readTo;
+                Through = null;
             }
 
-            public OwnOrder Order { get; }
-            public int ReadFrom { get; }
-            public int ReadTo { get; }
+            public OwnOrder Order { get; private set; } = null!; // by Restart
+            public int ReadFrom { get; private set; }
+            public int ReadTo { get; private set; }
 
             /// <summary>The end of the stun or root through which it waits, 0 without one. Null until it is known that it waits.</summary>
             public int? Through { get; set; }
         }
 
-        /// <summary>What a hero remembers about its way around walls, as it was when a tick began.</summary>
-        private readonly struct Way
+        /// <summary>
+        /// What a hero remembers about its way around walls, as it was when a tick began. Its turns are a copy, because the rules write over theirs.
+        /// </summary>
+        private sealed class Way
         {
-            private readonly Vec2[]? _route;
-            private readonly Vec2? _goal;
-            private readonly Vec2 _place;
-            private readonly int _nextSearchTick, _wayLeftMm, _progressTick;
+            private Vec2[] _turns = Array.Empty<Vec2>();
+            private int _count, _nextSearchTick, _wayLeftMm, _progressTick;
+            private Vec2? _goal;
+            private Vec2 _place;
 
-            public Way(int tick, HeroState hero)
+            public int Tick { get; private set; }
+
+            public void Remember(int tick, HeroState hero)
             {
                 Tick = tick;
-                _route = hero.Route;
+                _count = hero.Route.Length;
+                if (_turns.Length < _count) _turns = new Vec2[Math.Max(LongestKept, _count)];
+                Array.Copy(hero.Route, _turns, _count);
                 _goal = hero.RouteGoal;
                 _place = hero.RoutePlace;
                 _nextSearchTick = hero.NextSearchTick;
@@ -698,12 +742,11 @@ namespace Relay.Client
                 _progressTick = hero.ProgressTick;
             }
 
-            public int Tick { get; }
-
             /// <summary>The rules check it themselves: a way to another goal, or from another place, is looked for again.</summary>
-            public void GiveTo(HeroState hero)
+            public void GiveTo(HeroState hero, Vec2[][] routes)
             {
-                hero.Route = _route ?? Array.Empty<Vec2>();
+                hero.Route = Of(routes, _count);
+                Array.Copy(_turns, hero.Route, _count);
                 hero.RouteGoal = _goal;
                 hero.RoutePlace = _place;
                 hero.NextSearchTick = _nextSearchTick;

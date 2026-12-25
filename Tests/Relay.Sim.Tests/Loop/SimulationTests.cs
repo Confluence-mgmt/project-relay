@@ -389,7 +389,7 @@ namespace Relay.Sim.Tests.Loop
 
             var kept = new[] { typeof(WorldState), typeof(ICommandIntake), typeof(IMovementStage), typeof(ICombatStage), typeof(ICastingStage), typeof(IProjectileStage), typeof(ITerrain[]), typeof(SightMap),
                 typeof(ILaneStage), typeof(ICampStage), typeof(IEconomyStage), typeof(IEndingStage), typeof(IRecallStage), typeof(ISmithStage), typeof(MatchField) };
-            Assert.All(typeof(Simulation).GetFields(all).Where(f => !f.IsLiteral), f =>
+            Assert.All(typeof(Simulation).GetFields(all).Where(f => !f.IsLiteral && !(f.IsInitOnly && !f.IsStatic && f.Name.StartsWith("_work"))), f =>
             {
                 Assert.True(f.IsInitOnly, f.Name);
                 Assert.Contains(f.FieldType, kept);

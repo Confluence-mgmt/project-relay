@@ -8,7 +8,7 @@ namespace Relay.Sim
     /// behind a wall, and the same on both sides of the map. This happens once, on the tick on which the dash ends: afterwards he is a body like
     /// any other.
     /// </summary>
-    internal static class Landings
+    internal sealed class Landings
     {
         /// <summary>More than rounding to whole millimetres can take away.</summary>
         private const int SpareMm = 2;
@@ -16,26 +16,45 @@ namespace Relay.Sim
         /// <summary>A step to the side is taken even if it is this much longer than one along the line. A step back looks like a mistake.</summary>
         private const int RatherAsideMm = 100;
 
+        // Only working memory: nothing in it matters to the next call.
+        private readonly List<HeroState> _standing = new List<HeroState>(WorldState.SeatCount), _inTheWay = new List<HeroState>(WorldState.SeatCount), _friends = new List<HeroState>(WorldState.SeatCount);
+
         /// <param name="landing">Who comes down now, along which line.</param>
         /// <param name="bodies">Who may stand in the way. Also those who land, but two who land do not see each other, so it does not matter
         /// who is first. Only a charge counts for the others: it has caught them (ruling R71), so they make room and not the one who charged.</param>
         /// <param name="charging">Who is in the middle of a charge. He is no body for his friends, but no foe comes down in him: the charge would
         /// stop there on the next tick with both of them in one place.</param>
-        public static void Resolve(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, List<HeroState> bodies, List<HeroState> charging, ITerrain terrain)
+        public void Resolve(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, List<HeroState> bodies, List<HeroState> charging, ITerrain terrain)
         {
             if (landing.Count == 0) return;
-            var standing = bodies.FindAll(h => !landing.Exists(l => l.Hero == h));
-            Land(landing.FindAll(l => l.Dash.Hit.HasValue), standing, new List<HeroState>(), terrain);
+            var standing = _standing;
+            standing.Clear();
+            foreach (var body in bodies)
+                if (!IsAmong(landing, body)) standing.Add(body);
+            Land(landing, true, standing, null, terrain);
             foreach (var (hero, _, dash) in landing)
                 if (dash.Hit.HasValue) standing.Add(hero);
-            Land(landing.FindAll(l => !l.Dash.Hit.HasValue), standing, charging, terrain);
+            Land(landing, false, standing, charging, terrain);
         }
 
-        private static void Land(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, List<HeroState> standing, List<HeroState> charging, ITerrain terrain)
+        private static bool IsAmong(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, HeroState hero)
+        {
+            foreach (var one in landing)
+                if (one.Hero == hero) return true;
+            return false;
+        }
+
+        /// <param name="isCharge">Only those who charged, or only the others.</param>
+        private void Land(List<(HeroState Hero, Direction Aim, DashDef Dash)> landing, bool isCharge, List<HeroState> standing, List<HeroState>? charging, ITerrain terrain)
         {
             foreach (var (hero, aim, dash) in landing)
             {
-                var inTheWay = charging.FindAll(h => h.Team != hero.Team);
+                if (dash.Hit.HasValue != isCharge) continue;
+                var inTheWay = _inTheWay;
+                inTheWay.Clear();
+                if (charging != null)
+                    foreach (var other in charging)
+                        if (other.Team != hero.Team) inTheWay.Add(other);
                 inTheWay.AddRange(standing);
                 Vec2 place = PlaceFor(hero, aim, dash, inTheWay, terrain);
                 if (place == hero.Position) continue;
@@ -44,12 +63,15 @@ namespace Relay.Sim
             }
         }
 
-        private static Vec2 PlaceFor(HeroState hero, Direction aim, DashDef dash, List<HeroState> standing, ITerrain terrain)
+        private Vec2 PlaceFor(HeroState hero, Direction aim, DashDef dash, List<HeroState> standing, ITerrain terrain)
         {
             Vec2 end = hero.Position;
             // A charge stops at the first foe in front of it, so it only ever carries him into friends. A foe who is in him has come into him
             // himself, and those two are separated as always: he was thrown back by up to 1.8 m here.
-            if (IsFree(end, hero, dash.Hit.HasValue ? standing.FindAll(h => h.Team == hero.Team) : standing)) return end;
+            _friends.Clear();
+            foreach (var other in standing)
+                if (other.Team == hero.Team) _friends.Add(other);
+            if (IsFree(end, hero, dash.Hit.HasValue ? _friends : standing)) return end;
 
             Vec2 place = Nearest(aim, out int way);
             if (place != end && !dash.Hit.HasValue) return place;
@@ -60,8 +82,9 @@ namespace Relay.Sim
             var foes = new Vec2(hero.Team == Team.Blue ? 1 : -1, 0);
             var across = new Vec2(-aim.Y, aim.X);
             if (across.Y < 0 || (across.Y == 0 && across.X * foes.X < 0)) across = new Vec2(aim.Y, -aim.X);
-            foreach (var side in new[] { across, foes, new Vec2(0, 1) })
+            for (int i = 0; i < 3; i++)
             {
+                Vec2 side = i == 0 ? across : i == 1 ? foes : new Vec2(0, 1);
                 Vec2 beside = Nearest(Direction.From(side), out int aside);
                 if (beside == end || (place != end && aside >= way)) continue;
                 place = beside;

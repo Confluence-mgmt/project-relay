@@ -540,7 +540,7 @@ namespace UnityEngine
         /// <summary>Null when the project has no such file, as in Unity. What is in it only a <see cref="TextAsset"/> knows here.</summary>
         public static T Load<T>(string path) where T : Object
         {
-            string end = typeof(T) == typeof(TextAsset) ? ".bytes" : typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Material) ? ".mat" : ".png";
+            string end = typeof(T) == typeof(TextAsset) ? ".bytes" : typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Material) ? ".mat" : typeof(T) == typeof(AudioClip) ? ".wav" : ".png";
             if (typeof(T) == typeof(Font)) end = System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + ".ttf")) ? ".ttf" : ".otf";
             return System.IO.File.Exists(System.IO.Path.Combine(Folder(), path + end)) ? Made<T>(path) : null;
         }

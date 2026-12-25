@@ -11,19 +11,21 @@ namespace Relay.Protocol
     /// </summary>
     internal sealed class MatchChange
     {
-        private const int NumberBits = 20, CountBits = 8, StatusBits = 3, RingBits = 8, TimerCountBits = 4, TimerKindBits = 2, SmallGapBits = 4, IdBits = 16;
+        private const int NumberBits = 20, CountBits = 8, StatusBits = 3, RingBits = 8, ItemBits = 8, UndoBits = 8, TimerCountBits = 4, TimerKindBits = 2, SmallGapBits = 4, IdBits = 16;
         private const UnitParts All = UnitParts.Place | UnitParts.Facing | UnitParts.Hp | UnitParts.Attack;
 
         private readonly int? _gold;
+        private readonly BagSnapshot? _bag;
         private readonly MatchPhase? _phase;
         private readonly CampTimerSnapshot[]? _timers;
         private readonly HeroReturn[]? _returns;
         private readonly UnitChange[] _units; // in order of their ids
         private readonly int[] _gone;         // the same
 
-        private MatchChange(int? gold, MatchPhase? phase, CampTimerSnapshot[]? timers, HeroReturn[]? returns, UnitChange[] units, int[] gone)
+        private MatchChange(int? gold, BagSnapshot? bag, MatchPhase? phase, CampTimerSnapshot[]? timers, HeroReturn[]? returns, UnitChange[] units, int[] gone)
         {
             _gold = gold;
+            _bag = bag;
             _phase = phase;
             _timers = timers;
             _returns = returns;
@@ -31,7 +33,7 @@ namespace Relay.Protocol
             _gone = gone;
         }
 
-        public static MatchChange ToNew(MatchSnapshot now) => new MatchChange(now.Gold, now.Phase, now.Timers.ToArray(), now.Returns.ToArray(),
+        public static MatchChange ToNew(MatchSnapshot now) => new MatchChange(now.Gold, now.Bag, now.Phase, now.Timers.ToArray(), now.Returns.ToArray(),
             now.Units.Select(u => new UnitChange(u, true, PartsOf(u.Id))).ToArray(), Array.Empty<int>());
 
         public static MatchChange Between(MatchSnapshot old, MatchSnapshot now)
@@ -53,6 +55,7 @@ namespace Relay.Protocol
             for (; before < old.Units.Count; before++) gone.Add(old.Units[before].Id);
             return new MatchChange(
                 now.Gold == old.Gold ? (int?)null : now.Gold,
+                now.Bag.Equals(old.Bag) ? null : now.Bag,
                 now.Phase.Equals(old.Phase) ? (MatchPhase?)null : now.Phase,
                 now.Timers.SequenceEqual(old.Timers) ? null : now.Timers.ToArray(),
                 now.Returns.SequenceEqual(old.Returns) ? null : now.Returns.ToArray(),
@@ -60,8 +63,8 @@ namespace Relay.Protocol
         }
 
         /// <summary>Null when it is not a whole one.</summary>
-        public MatchSnapshot? AsNew() => _gold.HasValue && _phase.HasValue && _timers != null && _returns != null && _gone.Length == 0 && Array.TrueForAll(_units, u => u.IsNew)
-            ? new MatchSnapshot(_gold.Value, _phase.Value, _timers, _returns, Array.ConvertAll(_units, u => u.Unit))
+        public MatchSnapshot? AsNew() => _gold.HasValue && _bag != null && _phase.HasValue && _timers != null && _returns != null && _gone.Length == 0 && Array.TrueForAll(_units, u => u.IsNew)
+            ? new MatchSnapshot(_gold.Value, _phase.Value, _timers, _returns, Array.ConvertAll(_units, u => u.Unit), _bag)
             : null;
 
         /// <summary>What it says about a unit that the old one does not have means nothing. No honest server says that.</summary>
@@ -82,12 +85,12 @@ namespace Relay.Protocol
             }
             for (; next < _units.Length; next++)
                 if (_units[next].IsNew) units.Add(_units[next].Unit);
-            return new MatchSnapshot(_gold ?? old.Gold, _phase ?? old.Phase, _timers ?? old.Timers, _returns ?? old.Returns, units);
+            return new MatchSnapshot(_gold ?? old.Gold, _phase ?? old.Phase, _timers ?? old.Timers, _returns ?? old.Returns, units, _bag ?? old.Bag);
         }
 
         public MessageRefusal Check(int tick)
         {
-            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _timers, _returns);
+            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _timers, _returns, _bag);
             if (refusal != MessageRefusal.None) return refusal;
             if (_units.Length > MatchSnapshot.MaxUnits || _gone.Length > MatchSnapshot.MaxUnits) return MessageRefusal.BadCount;
             for (int i = 0; i < _units.Length; i++)
@@ -114,6 +117,13 @@ namespace Relay.Protocol
             var bits = new BitWriter();
             bits.Write(ref writer, _gold.HasValue);
             if (_gold is int gold) bits.Write(ref writer, gold, NumberBits);
+            bits.Write(ref writer, _bag != null);
+            if (_bag != null)
+            {
+                foreach (var item in _bag.Slots) bits.Write(ref writer, (int)item, ItemBits);
+                bits.Write(ref writer, _bag.SpentGold, NumberBits);
+                bits.Write(ref writer, _bag.UndoCount, UndoBits);
+            }
             bits.Write(ref writer, _phase.HasValue);
             if (_phase is MatchPhase phase)
             {
@@ -200,6 +210,13 @@ namespace Relay.Protocol
             CampTimerSnapshot[]? timers = null;
             HeroReturn[]? returns = null;
             if (bits.Read(ref reader)) gold = bits.Read(ref reader, NumberBits);
+            BagSnapshot? bag = null;
+            if (bits.Read(ref reader))
+            {
+                var slots = new ItemId[ItemTable.SlotCount];
+                for (int i = 0; i < slots.Length; i++) slots[i] = (ItemId)bits.Read(ref reader, ItemBits);
+                bag = new BagSnapshot(slots, bits.Read(ref reader, NumberBits), bits.Read(ref reader, UndoBits));
+            }
             if (bits.Read(ref reader))
             {
                 var status = (MatchStatus)bits.Read(ref reader, StatusBits);
@@ -239,7 +256,7 @@ namespace Relay.Protocol
             last = 0;
             for (int i = 0; i < gone.Length; i++) gone[i] = ReadId(ref bits, ref reader, ref last);
             if (!bits.IsRestEmpty) reader.Fail();
-            return reader.Failed ? null : new MatchChange(gold, phase, timers, returns, units, gone);
+            return reader.Failed ? null : new MatchChange(gold, bag, phase, timers, returns, units, gone);
         }
 
         private readonly struct UnitChange

@@ -1,16 +1,12 @@
 using System;
-using System.IO;
-#if RELAY_DEV
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Net;
+using System.IO;
 using System.Threading;
 using Relay.Content;
-using Relay.DevNet;
 using Relay.Protocol;
 using Relay.Server;
 using Relay.Sim;
-#endif
 
 namespace Relay.Service
 {
@@ -23,11 +19,13 @@ namespace Relay.Service
         /// <summary>The word in the command line that makes this program a match server.</summary>
         public const string Word = "match";
 
-#if RELAY_DEV
         private const int BeatMs = 1000;
 
-        public static int Run(TextReader input, TextWriter output)
+        /// <param name="open">Opens the door through which the players come. After the match it is closed.</param>
+        /// <param name="gone">The service is gone. Null: this process ends at once, whatever it is doing.</param>
+        public static int Run(TextReader input, TextWriter output, Func<IMatchDoor> open, Action? gone = null)
         {
+            gone ??= () => Environment.Exit(ParentWatch.ExitCode);
             if (input.ReadLine() is not string first || MatchLine.Read(first) is not { Word: MatchWord.Play, Order: MatchOrder order }) return 2;
             void Say(MatchLine line)
             {
@@ -38,6 +36,7 @@ namespace Relay.Service
                 }
             }
 
+            bool isOver = false;
             var told = new ConcurrentQueue<MatchLine>();
             new Thread(() =>
             {
@@ -47,7 +46,8 @@ namespace Relay.Service
                         if (MatchLine.Read(text) is MatchLine line) told.Enqueue(line);
                 }
                 catch (IOException) { }
-                Environment.Exit(ParentWatch.ExitCode);
+                Volatile.Write(ref isOver, true);
+                gone();
             }) { IsBackground = true, Name = "the service" }.Start();
 
             var settings = new MatchSettings
@@ -57,25 +57,31 @@ namespace Relay.Service
             };
             var notes = new NoteLimit(text => Say(new MatchLine(MatchWord.Note, Text: text)));
             var host = new MatchHost(settings, notes.Say);
+#if RELAY_DEV
             WarmStart.Play(settings);
-            using var listener = new UdpDevListener(new IPEndPoint(IPAddress.Loopback, 0));
+#endif
             var gate = new SeatGate();
+            using var door = open();
+            door.MayCome = gate.IsExpected;
+            // Steam takes a moment. If it never comes, the service ends this.
+            while (!door.IsOpen && !Volatile.Read(ref isOver)) Thread.Sleep(5);
+            if (Volatile.Read(ref isOver)) return ParentWatch.ExitCode;
             var clock = Stopwatch.StartNew();
             long nextBeat = 0;
             bool hasEnded = false;
             bool hasStarted = false;
             var seats = new int[WorldState.SeatCount]; // the number of whoever the service was told of last, by seat
-            Say(new MatchLine(MatchWord.Ready, Port: listener.LocalEndPoint.Port));
-            while (host.State != HostState.Done)
+            Say(new MatchLine(MatchWord.Ready, Port: door.Port, Steam: door.Steam));
+            while (host.State != HostState.Done && !Volatile.Read(ref isOver))
             {
                 long now = clock.ElapsedMilliseconds;
                 while (told.TryDequeue(out var line))
                 {
                     if (line is not { Word: MatchWord.Ticket, Hash: string hash }) continue;
-                    gate.Expect(line.Seat, line.Name ?? "", hash, line.LifeMs, now);
+                    gate.Expect(line.Seat, line.Name ?? "", hash, line.LifeMs, now, line.Steam);
                     Say(new MatchLine(MatchWord.Ticketed, Hash: hash));
                 }
-                while (listener.TryAccept(out var channel)) gate.Add(channel, now);
+                while (door.TryAccept(out var channel, out ulong who)) gate.Add(channel, now, who);
                 foreach (var channel in gate.LetIn(now)) host.Add(channel);
                 host.Advance(now);
                 notes.Pass(now);
@@ -145,12 +151,5 @@ namespace Relay.Service
                 Say($"{dropped} more lines are left out");
             }
         }
-#else
-        public static int Run(TextReader input, TextWriter output)
-        {
-            Console.Error.WriteLine("relay-service: this release build has no network for matches yet. Steam comes later.");
-            return 1;
-        }
-#endif
     }
 }

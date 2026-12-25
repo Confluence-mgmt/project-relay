@@ -58,6 +58,9 @@ namespace Relay.Game
         /// <summary>The slot that he clicked, to sell it. -1 for none.</summary>
         public int PickedSlot { get; private set; } = -1;
 
+        /// <summary>What is to be heard of it, usually <see cref="SoundBook.Click"/>. Null, and it is silent.</summary>
+        public Action<Sound> Heard { get; set; }
+
         /// <summary>1 while he stands. While he walks it goes to 0, and he is seen through the window.</summary>
         public float Solid { get; private set; } = 1f;
 
@@ -126,7 +129,11 @@ namespace Relay.Game
                 if (pressed.Toggle)
                 {
                     if (IsShown) Close();
-                    else IsShown = true;
+                    else
+                    {
+                        IsShown = true;
+                        Heard?.Invoke(Sound.WindowOpen);
+                    }
                 }
                 if (pressed.BuyNext) BuyNext(shop, now);
             }
@@ -187,13 +194,14 @@ namespace Relay.Game
         public void Refused(IShop shop, ShopRefusal why, float now)
         {
             waitsUntil = -10f;
-            Say(ShopText.Of(why, 0), now);
+            Refuse(ShopText.Of(why, 0), now);
         }
 
         // ---- what he does ----------------------------------------------------------------------------------------------------------------
 
         private void Close()
         {
+            if (IsShown) Heard?.Invoke(Sound.WindowClose);
             IsShown = IsTyping = false;
             Search = "";
             Chip = null;
@@ -282,8 +290,14 @@ namespace Relay.Game
 
         private void BuyNext(IShop shop, float now)
         {
-            if (shop.Next is NextPurchase next) Buy(shop, next.Item, now);
-            else Say("You have everything", now);
+            if (IsWaiting(now)) return;
+            if (!(shop.Next is NextPurchase next)) Refuse("You have everything", now);
+            else if (shop.WhyNot(next.Item) == ShopRefusal.None)
+            {
+                waitsUntil = now + AnswerSeconds;
+                shop.BuyNext();
+            }
+            else Buy(shop, next.Item, now); // and that says why not
         }
 
         // One thing at a time. Until the answer is here the prices, the next step and the slots are the old ones: V twice would buy one part twice, and a slot
@@ -299,13 +313,13 @@ namespace Relay.Game
                 waitsUntil = now + AnswerSeconds;
                 shop.Buy(item);
             }
-            else Say($"{ItemTable.Of(item).Name}: {ShopText.Of(why, shop.PriceNow(item) - shop.Gold)}", now);
+            else Refuse($"{ItemTable.Of(item).Name}: {ShopText.Of(why, shop.PriceNow(item) - shop.Gold)}", now);
         }
 
         private void Sell(IShop shop, int slot, float now)
         {
             if (slot < 0 || IsWaiting(now)) return;
-            if (!shop.IsOpen) Say(ShopText.Of(ShopRefusal.NotAtHome, 0), now);
+            if (!shop.IsOpen) Refuse(ShopText.Of(ShopRefusal.NotAtHome, 0), now);
             else
             {
                 waitsUntil = now + AnswerSeconds;
@@ -316,8 +330,8 @@ namespace Relay.Game
         private void TakeBack(IShop shop, float now)
         {
             if (IsWaiting(now)) return;
-            if (!shop.IsOpen) Say(ShopText.Of(ShopRefusal.NotAtHome, 0), now);
-            else if (shop.UndoCount == 0) Say(ShopText.Of(ShopRefusal.NothingToUndo, 0), now);
+            if (!shop.IsOpen) Refuse(ShopText.Of(ShopRefusal.NotAtHome, 0), now);
+            else if (shop.UndoCount == 0) Refuse(ShopText.Of(ShopRefusal.NothingToUndo, 0), now);
             else
             {
                 waitsUntil = now + AnswerSeconds;
@@ -330,16 +344,26 @@ namespace Relay.Game
         {
             if (hasSeen && shop.Version == seenVersion) return;
             IReadOnlyList<ItemId> slots = shop.Slots;
+            bool isMore = false, isLess = false;
             for (int slot = 0; slot < slots.Count; slot++)
             {
                 if (hasSeen && slots[slot] != before[slot] && slots[slot] != ItemId.None) Say($"{ItemTable.Of(slots[slot]).Name} is yours", now);
+                if (hasSeen && slots[slot] != before[slot]) (isMore, isLess) = (isMore || slots[slot] != ItemId.None, isLess || slots[slot] == ItemId.None);
                 // The answer. Another version alone is none: he may only have a new level.
                 if (slots[slot] != before[slot]) waitsUntil = -10f;
                 before[slot] = slots[slot];
             }
+            // An item takes its parts with it, and that is a purchase all the same.
+            if (isMore || isLess) Heard?.Invoke(isMore ? Sound.Buy : Sound.Sell);
             if (PickedSlot >= 0 && slots[PickedSlot] == ItemId.None) PickedSlot = -1;
             seenVersion = shop.Version;
             hasSeen = true;
+        }
+
+        private void Refuse(string why, float now)
+        {
+            Say(why, now);
+            Heard?.Invoke(Sound.Refused);
         }
 
         private void Say(string what, float now)

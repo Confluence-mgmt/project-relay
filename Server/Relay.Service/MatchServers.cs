@@ -32,11 +32,16 @@ namespace Relay.Service
         private const string DllEnding = ".dll";
         private const int MostLines = 256;
 
+        private readonly System.Reflection.Assembly _program;
+
+        /// <param name="program">The one that knows the word "match": this one, or the one with Steam.</param>
+        public ProcessServers(System.Reflection.Assembly? program = null) => _program = program ?? typeof(ProcessServers).Assembly;
+
         public IMatchServer Start(MatchOrder order, Action<MatchLine> said, Action gone)
         {
             // The same program with another word. Under "dotnet x.dll", and in a test, the program is dotnet. Its own program is "Relay.Service" on Linux, where
             // ".Service" is no ending, and "Relay.Service.exe" on Windows.
-            string dll = typeof(ProcessServers).Assembly.Location, own = typeof(ProcessServers).Assembly.GetName().Name!;
+            string dll = _program.Location, own = _program.GetName().Name!;
             string program = Environment.ProcessPath ?? "dotnet";
             bool isDotnet = Path.GetFileName(program) is var file && !file.Equals(own, StringComparison.OrdinalIgnoreCase) && !file.Equals(own + ".exe", StringComparison.OrdinalIgnoreCase);
             var start = new ProcessStartInfo(isDotnet ? "dotnet" : program) { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };

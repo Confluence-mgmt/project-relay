@@ -17,11 +17,12 @@ namespace Relay.Service
 
         private const long SilentMs = 5_000, GoodbyeMs = 2_000;
 
-        private sealed record Ticket(int Seat, string Name, long EndsAt);
+        private sealed record Ticket(int Seat, string Name, long EndsAt, ulong Steam);
 
-        private sealed record Stranger(IChannel Channel, long Since, bool IsRefused);
+        private sealed record Stranger(IChannel Channel, long Since, bool IsRefused, ulong Steam);
 
         private readonly Dictionary<string, Ticket> _tickets = new(); // by the hash of the token
+        private readonly HashSet<ulong> _expected = new();
         private readonly Holder?[] _holders = new Holder?[Relay.Sim.WorldState.SeatCount];
         private readonly List<Stranger> _strangers = new(); // the oldest first
         private readonly List<Holder> _next = new();
@@ -31,15 +32,21 @@ namespace Relay.Service
         public int WaitingCount => _strangers.Count;
 
         /// <summary>A new one for a seat replaces the one before.</summary>
-        public void Expect(int seat, string name, string hash, long lifeMs, long nowMs)
+        /// <param name="steam">Only this Steam account may use it. 0 in a match without Steam.</param>
+        public void Expect(int seat, string name, string hash, long lifeMs, long nowMs, ulong steam = 0)
         {
+            if (steam != 0) _expected.Add(steam);
             foreach (string old in _tickets.Where(t => t.Value.Seat == seat).Select(t => t.Key).ToArray()) _tickets.Remove(old);
-            _tickets[hash] = new Ticket(seat, name, nowMs + lifeMs);
+            _tickets[hash] = new Ticket(seat, name, nowMs + lifeMs, steam);
         }
 
-        public void Add(IChannel channel, long nowMs)
+        /// <summary>Whether this Steam account plays here. Nobody else needs to be let near.</summary>
+        public bool IsExpected(ulong steam) => _expected.Contains(steam);
+
+        /// <param name="steam">Whose connection this is, by the word of Steam. 0 when nobody vouches for it.</param>
+        public void Add(IChannel channel, long nowMs, ulong steam = 0)
         {
-            _strangers.Add(new Stranger(channel, nowMs, false));
+            _strangers.Add(new Stranger(channel, nowMs, false, steam));
             if (_strangers.Count <= MostWaiting) return;
             _strangers[0].Channel.Dispose();
             _strangers.RemoveAt(0);
@@ -56,7 +63,7 @@ namespace Relay.Service
                 bool isOver = nowMs - stranger.Since > (stranger.IsRefused ? GoodbyeMs : SilentMs);
                 if (!stranger.IsRefused && stranger.Channel.TryReceive(out var message))
                 {
-                    if (Check(message, stranger.Channel, nowMs, out var why) is Holder holder)
+                    if (Check(message, stranger, nowMs, out var why) is Holder holder)
                     {
                         _strangers.RemoveAt(i);
                         _next.Add(holder);
@@ -65,7 +72,7 @@ namespace Relay.Service
                     if (why != null && MessageCodec.Encode(new JoinRefusedMessage(why.Value), _buffer, out int length) == MessageRefusal.None)
                         stranger.Channel.Send(ChannelLane.Reliable, _buffer.AsSpan(0, length));
                     stranger.Channel.Close();
-                    _strangers[i] = new Stranger(stranger.Channel, nowMs, true);
+                    _strangers[i] = stranger with { Since = nowMs, IsRefused = true };
                 }
                 else if (isOver || stranger.Channel.State == ChannelState.Closed)
                 {
@@ -87,21 +94,25 @@ namespace Relay.Service
         public int NumberOf(int seat) => _holders[seat] is { IsIn: true } holder ? holder.Number : 0;
 
         /// <param name="why">Null for whoever is not owed an answer.</param>
-        private Holder? Check(ChannelMessage message, IChannel from, long nowMs, out JoinRefusal? why)
+        private Holder? Check(ChannelMessage message, Stranger from, long nowMs, out JoinRefusal? why)
         {
             why = null;
             var refusal = MessageCodec.Decode(message.Payload.Span, MessageSender.Client, out var decoded);
             if (refusal == MessageRefusal.WrongVersion) why = JoinRefusal.WrongVersion;
             if (refusal != MessageRefusal.None || decoded is not JoinMessage join) return null;
             why = JoinRefusal.BadToken;
-            if (!_tickets.Remove(Secrets.HashOf(join.Token.Span), out var ticket) || nowMs >= ticket.EndsAt) return null;
+            string hash = Secrets.HashOf(join.Token.Span);
+            // The token of somebody else opens nothing, and stays good for him.
+            if (!_tickets.TryGetValue(hash, out var ticket) || ticket.Steam != from.Steam) return null;
+            _tickets.Remove(hash);
+            if (nowMs >= ticket.EndsAt) return null;
 
             var said = new JoinMessage(join.Build, join.RulesHash, join.MatchId, SeatToken.For(ticket.Seat), ticket.Name);
             if (MessageCodec.Encode(said, _buffer, out int length) != MessageRefusal.None) return null;
             // Whoever comes back is the same person, so the connection before is over (SPEC section 22).
             var before = _holders[ticket.Seat];
             before?.CutOff();
-            return _holders[ticket.Seat] = new Holder(this, from, ticket.Seat, ++_count, before, new ChannelMessage(message.Lane, _buffer.AsSpan(0, length).ToArray()));
+            return _holders[ticket.Seat] = new Holder(this, from.Channel, ticket.Seat, ++_count, before, new ChannelMessage(message.Lane, _buffer.AsSpan(0, length).ToArray()));
         }
 
         /// <summary>The connection of somebody who has shown a token. The match hears his join first, in the words of the service.</summary>

@@ -124,6 +124,7 @@ namespace Relay.Sim
             if (_field != null)
             {
                 _economy.ReturnHeroes(World, tick);
+                _economy.Trade(World, tick);
                 _recall.Arrive(World, tick);
                 _lanes.SpawnWaves(World, tick);
             }

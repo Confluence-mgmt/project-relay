@@ -9,10 +9,12 @@ namespace Relay.Protocol
     /// </summary>
     internal sealed class MatchChange
     {
-        private const int NumberBits = 20, CountBits = 8, StatusBits = 3, RingBits = 8, TimerCountBits = 4, TimerKindBits = 2, SmallGapBits = 4, IdBits = 16;
+        private const int NumberBits = 20, CountBits = 8, StatusBits = 3, RingBits = 8, ItemBits = 8, UndoBits = 8, TimerCountBits = 4, TimerKindBits = 2, SmallGapBits = 4, IdBits = 16;
         private const UnitParts All = UnitParts.Place | UnitParts.Facing | UnitParts.Hp | UnitParts.Attack;
 
         private int? _gold;
+        private BagSnapshot? _bag; // never changes, so many snapshots share one
+        private readonly ItemId[] _slots = new ItemId[ItemTable.SlotCount]; // while it is read
         private MatchPhase? _phase;
         private bool _hasTimers, _hasReturns;
         private readonly KeptList<CampTimerSnapshot> _timers = new KeptList<CampTimerSnapshot>();
@@ -30,7 +32,7 @@ namespace Relay.Protocol
 
         public static MatchChange ToNew(MatchSnapshot now)
         {
-            var change = new MatchChange { _gold = now.Gold, _phase = now.Phase, _hasTimers = true, _hasReturns = true };
+            var change = new MatchChange { _gold = now.Gold, _bag = now.Bag, _phase = now.Phase, _hasTimers = true, _hasReturns = true };
             change._timers.Copy(now.Timers);
             change._returns.Copy(now.Returns);
             for (int i = 0; i < now.Units.Count; i++) change._units.Add(new UnitChange(now.Units[i], true, PartsOf(now.Units[i].Id)));
@@ -42,6 +44,7 @@ namespace Relay.Protocol
             var change = new MatchChange
             {
                 _gold = now.Gold == old.Gold ? (int?)null : now.Gold,
+                _bag = now.Bag.Equals(old.Bag) ? null : now.Bag,
                 _phase = now.Phase.Equals(old.Phase) ? (MatchPhase?)null : now.Phase,
                 _hasTimers = !now.Timers.SequenceEqual(old.Timers),
                 _hasReturns = !now.Returns.SequenceEqual(old.Returns),
@@ -68,10 +71,10 @@ namespace Relay.Protocol
         /// <summary>False when it is not a whole one. Then nothing was written.</summary>
         public bool TryMake(MatchSnapshot now)
         {
-            if (!_gold.HasValue || !_phase.HasValue || !_hasTimers || !_hasReturns || _gone.Count > 0) return false;
+            if (!_gold.HasValue || _bag == null || !_phase.HasValue || !_hasTimers || !_hasReturns || _gone.Count > 0) return false;
             for (int i = 0; i < _units.Count; i++)
                 if (!_units[i].IsNew) return false;
-            var units = now.Fill(_gold.Value, _phase.Value, _timers, _returns);
+            var units = now.Fill(_gold.Value, _bag, _phase.Value, _timers, _returns);
             for (int i = 0; i < _units.Count; i++) units.Add(_units[i].Unit);
             return true;
         }
@@ -80,7 +83,7 @@ namespace Relay.Protocol
         /// <param name="now">What comes of it, never the old one itself.</param>
         public void Over(MatchSnapshot old, MatchSnapshot now)
         {
-            var units = now.Fill(_gold ?? old.Gold, _phase ?? old.Phase, _hasTimers ? _timers : old.Timers, _hasReturns ? _returns : old.Returns);
+            var units = now.Fill(_gold ?? old.Gold, _bag ?? old.Bag, _phase ?? old.Phase, _hasTimers ? _timers : old.Timers, _hasReturns ? _returns : old.Returns);
             int next = 0, gone = 0;
             for (int i = 0; i < old.Units.Count; i++)
             {
@@ -102,7 +105,7 @@ namespace Relay.Protocol
 
         public MessageRefusal Check(int tick)
         {
-            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _hasTimers ? _timers : null, _hasReturns ? _returns : null);
+            var refusal = MatchSnapshot.CheckParts(_gold, _phase, _hasTimers ? _timers : null, _hasReturns ? _returns : null, _bag);
             if (refusal != MessageRefusal.None) return refusal;
             if (_units.Count > MatchSnapshot.MaxUnits || _gone.Count > MatchSnapshot.MaxUnits) return MessageRefusal.BadCount;
             for (int i = 0; i < _units.Count; i++)
@@ -129,6 +132,13 @@ namespace Relay.Protocol
             var bits = new BitWriter();
             bits.Write(ref writer, _gold.HasValue);
             if (_gold is int gold) bits.Write(ref writer, gold, NumberBits);
+            bits.Write(ref writer, _bag != null);
+            if (_bag != null)
+            {
+                foreach (var item in _bag.Slots) bits.Write(ref writer, (int)item, ItemBits);
+                bits.Write(ref writer, _bag.SpentGold, NumberBits);
+                bits.Write(ref writer, _bag.UndoCount, UndoBits);
+            }
             bits.Write(ref writer, _phase.HasValue);
             if (_phase is MatchPhase phase)
             {
@@ -209,7 +219,7 @@ namespace Relay.Protocol
         }
 
         /// <summary>Writes over what was in it. False when it is no whole message. The values are checked by <see cref="Check"/>, once all of it is there.</summary>
-        public bool Read(ref WireReader reader, int tick)
+        public bool Read(ref WireReader reader, int tick, SnapshotPool? pool)
         {
             var bits = new BitReader();
             _timers.Clear();
@@ -217,6 +227,13 @@ namespace Relay.Protocol
             _units.Clear();
             _gone.Clear();
             _gold = bits.Read(ref reader) ? bits.Read(ref reader, NumberBits) : (int?)null;
+            _bag = null;
+            if (bits.Read(ref reader))
+            {
+                for (int i = 0; i < _slots.Length; i++) _slots[i] = (ItemId)bits.Read(ref reader, ItemBits);
+                int spent = bits.Read(ref reader, NumberBits), undo = bits.Read(ref reader, UndoBits);
+                _bag = pool == null ? new BagSnapshot(_slots, spent, undo) : pool.BagOf(_slots, spent, undo);
+            }
             _phase = null;
             if (bits.Read(ref reader))
             {

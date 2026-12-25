@@ -68,6 +68,14 @@ namespace Relay.Sim
             return wish;
         }
 
+        /// <summary>For a press that is no wish, such as the key of the shop. His hand needs its time for that too.</summary>
+        internal bool TryPress(int tick)
+        {
+            if (tick - _lastOrderTick < Skill.CommandGapTicks) return false;
+            _lastOrderTick = tick;
+            return true;
+        }
+
         private BotWish? Decide(TeamView view)
         {
             Memory.See(view, Skill);

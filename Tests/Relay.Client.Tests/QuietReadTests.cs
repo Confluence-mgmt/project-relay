@@ -140,7 +140,8 @@ namespace Relay.Client.Tests
                 var phase = Now(2) ? new MatchPhase(MatchStatus.Overtime, Now(2) ? Team.Red : Team.Blue, 1 + random.Next(100)) : new MatchPhase(MatchStatus.Playing);
                 var timers = Enumerable.Range(0, 6).Where(_ => Now(2)).Select(i => new CampTimerSnapshot(EntityIds.FirstCamp + i, CampTimerKind.Returns, tick + 100)).ToArray();
                 var dead = Enumerable.Range(1, 6).Where(_ => Now(3)).Select(id => new HeroReturn(id, tick + 60)).ToArray();
-                var match = Now(30) ? null : new MatchSnapshot(random.Next(5_000), phase, timers, dead, units);
+                var match = Now(30) ? null : new MatchSnapshot(random.Next(5_000), phase, timers, dead, units,
+                    new BagSnapshot(Enumerable.Range(0, ItemTable.SlotCount).Select(_ => Now(2) ? ItemId.None : ItemTable.All[0].Id).ToArray(), random.Next(3), random.Next(3)));
                 bool isKneeling = Now(2);
                 var smith = Now(3) ? null : new SmithSnapshot(true, isKneeling ? 2 : 1, isKneeling || Now(2) ? null : Way(), Now(2) ? new SmithReturnSnapshot(2, Place(), Way(), tick + 9) : null,
                     Enumerable.Range(1, isKneeling ? random.Next(4) : 0).Select(id => new SmithClaimSnapshot(id, tick - 1, Now(2) ? SmithLane.Upper : null)).ToArray(),

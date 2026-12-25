@@ -1049,7 +1049,7 @@ namespace Relay.Client.Tests
         /// <summary>The snapshots go on after the end, and the one that he stands on is long written over. He stays where he was, also when he had stopped guessing (T-151).</summary>
         [Theory]
         [InlineData(10)]
-        [InlineData(int.MaxValue - 100)] // no match has such a tick, so he does not guess
+        [InlineData(int.MaxValue - 300)] // no match has such a tick, so he does not guess
         public void After_the_end_he_stays(int tick)
         {
             var (client, channel, world) = ByHand(10);
@@ -1060,7 +1060,7 @@ namespace Relay.Client.Tests
             channel.FromServer(new FinishMessage(7, MatchOutcome.Draw, FinishReason.TimeLimit, 11, 1));
             for (int ms = 110; ms < 700; ms += 10) client.Update(ms);
             Vec2 stands = client.Own!.Position;
-            for (int i = 0; i < 40; i++)
+            for (int i = 0; i < 90; i++) // all of these are full, and the client keeps 64 to build on
             {
                 world.Tick += 2;
                 world.Heroes[0].Position = new Vec2(-5_000, 100 * i);

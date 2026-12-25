@@ -126,9 +126,34 @@ namespace Relay.Protocol.Tests.Messages
             Check(Match(units.Append(Minion(120)).Append(Minion(118)).OrderBy(u => u.Id).ToArray()), 18);  // two new
             Check(Match(), 16);
             Check(new MatchSnapshot(1_235, old.Match!.Phase, old.Match.Timers, old.Match.Returns, units), 3);
+            Check(new MatchSnapshot(1_234, old.Match.Phase, old.Match.Timers, old.Match.Returns, units, Bag(800, 2, ItemId.Sandals, ItemId.None, ItemId.Pactstone)), 11);
             Check(new MatchSnapshot(1_234, new MatchPhase(MatchStatus.BlueWins), old.Match.Timers, old.Match.Returns, units), 3);
             Check(new MatchSnapshot(1_234, old.Match.Phase, old.Match.Timers.Skip(1).ToArray(), old.Match.Returns, units), 7);
             Check(new MatchSnapshot(1_234, old.Match.Phase, old.Match.Timers, old.Match.Returns.Take(1).ToArray(), units), 5);
+        }
+
+        private static BagSnapshot Bag(int spent, int undo, params ItemId[] first) => new BagSnapshot(first.Concat(new ItemId[ItemTable.SlotCount - first.Length]).ToArray(), spent, undo);
+
+        [Fact]
+        public void A_bag_arrives_and_a_wrong_one_does_not()
+        {
+            foreach (var bag in new[] { BagSnapshot.Empty, Bag(MatchSnapshot.MaxNumber, BagSnapshot.MostUndo, ItemTable.All.TakeLast(6).Select(i => i.Id).ToArray()) })
+            {
+                var sent = Snapshot(600, new MatchSnapshot(0, default, Array.Empty<CampTimerSnapshot>(), Array.Empty<HeroReturn>(), Array.Empty<UnitSnapshot>(), bag));
+                Assert.Equal(bag, Read<SnapshotMessage>(Encode(sent)).Match!.Bag);
+            }
+            foreach (var (bag, why) in new[]
+            {
+                (Bag(-1, 0), MessageRefusal.OutOfRange), (Bag(MatchSnapshot.MaxNumber + 1, 0), MessageRefusal.OutOfRange), (Bag(0, -1), MessageRefusal.OutOfRange),
+                (Bag(0, BagSnapshot.MostUndo + 1), MessageRefusal.OutOfRange), (Bag(0, 0, (ItemId)255), MessageRefusal.UnknownEnum),
+                (new BagSnapshot(new ItemId[ItemTable.SlotCount - 1], 0, 0), MessageRefusal.BadCount),
+            }) AssertNotSent(why, new MatchSnapshot(0, default, Array.Empty<CampTimerSnapshot>(), Array.Empty<HeroReturn>(), Array.Empty<UnitSnapshot>(), bag));
+
+            // Every reason of the shop has a number of its own on the wire, and comes back from it.
+            var reasons = Enum.GetValues<ShopRefusal>().Where(r => r != ShopRefusal.None).ToArray();
+            Assert.Equal(reasons, reasons.Select(OrderRefusedMessage.ReasonOf).Distinct().Select(OrderRefusedMessage.ShopReasonOf));
+            Assert.Equal(reasons.Select(r => $"{r}"), reasons.Select(r => $"{OrderRefusedMessage.ReasonOf(r)}"));
+            Assert.All(Enum.GetValues<OrderRefusal>().Where(r => r < OrderRefusal.NotAtHome), r => Assert.Equal(ShopRefusal.None, OrderRefusedMessage.ShopReasonOf(r)));
         }
 
         /// <summary>A level gives more HP than the hero was made with. Without the new maximum the codec refuses him, and the server ends the match.</summary>

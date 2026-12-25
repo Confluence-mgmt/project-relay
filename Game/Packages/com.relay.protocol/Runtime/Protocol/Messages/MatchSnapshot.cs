@@ -17,13 +17,15 @@ namespace Relay.Protocol
         /// <summary>No gold and no tick is higher than this. That is many times the longest match.</summary>
         public const int MaxNumber = (1 << 20) - 1;
 
-        public MatchSnapshot(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns, IReadOnlyList<UnitSnapshot> units)
+        public MatchSnapshot(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns, IReadOnlyList<UnitSnapshot> units,
+            BagSnapshot? bag = null)
         {
             Gold = gold;
             Phase = phase;
             _timers.Copy(timers);
             _returns.Copy(returns);
             _units.Copy(units);
+            Bag = bag ?? BagSnapshot.Empty;
         }
 
         private readonly KeptList<CampTimerSnapshot> _timers = new KeptList<CampTimerSnapshot>();
@@ -45,14 +47,15 @@ namespace Relay.Protocol
 
         internal void Copy(MatchSnapshot other)
         {
-            Fill(other.Gold, other.Phase, other._timers, other._returns);
+            Fill(other.Gold, other.Bag, other.Phase, other._timers, other._returns);
             _units.Copy(other._units);
         }
 
         /// <summary>Everything but the units: they are for the caller, one after the other.</summary>
-        internal KeptList<UnitSnapshot> Fill(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns)
+        internal KeptList<UnitSnapshot> Fill(int gold, BagSnapshot bag, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns)
         {
             Gold = gold;
+            Bag = bag;
             Phase = phase;
             _timers.Copy(timers);
             _returns.Copy(returns);
@@ -62,6 +65,9 @@ namespace Relay.Protocol
 
         /// <summary>What the player of this hero has earned. Nobody else is told, teammates included.</summary>
         public int Gold { get; private set; }
+
+        /// <summary>What he owns. With <see cref="Gold"/> it says what he can spend. This one is never written over: it may be kept.</summary>
+        public BagSnapshot Bag { get; private set; } = BagSnapshot.Empty;
 
         public MatchPhase Phase { get; private set; }
 
@@ -90,7 +96,7 @@ namespace Relay.Protocol
 
         internal MessageRefusal Check(int tick)
         {
-            var refusal = CheckParts(Gold, Phase, Timers, Returns);
+            var refusal = CheckParts(Gold, Phase, Timers, Returns, Bag);
             if (refusal != MessageRefusal.None) return refusal;
             if (Units.Count > MaxUnits) return MessageRefusal.BadCount;
             for (int i = 0; i < Units.Count; i++)
@@ -102,10 +108,11 @@ namespace Relay.Protocol
             return MessageRefusal.None;
         }
 
-        internal static MessageRefusal CheckParts(int? gold, MatchPhase? phase, IReadOnlyList<CampTimerSnapshot>? timers, IReadOnlyList<HeroReturn>? returns)
+        internal static MessageRefusal CheckParts(int? gold, MatchPhase? phase, IReadOnlyList<CampTimerSnapshot>? timers, IReadOnlyList<HeroReturn>? returns, BagSnapshot? bag)
         {
             if (gold < 0 || gold > MaxNumber) return MessageRefusal.OutOfRange;
             var refusal = phase?.Check() ?? MessageRefusal.None;
+            if (refusal == MessageRefusal.None) refusal = bag?.Check() ?? MessageRefusal.None;
             if (refusal != MessageRefusal.None) return refusal;
             if (timers?.Count > MaxTimers || returns?.Count > WorldState.SeatCount) return MessageRefusal.BadCount;
             for (int i = 0; i < (timers?.Count ?? 0); i++)

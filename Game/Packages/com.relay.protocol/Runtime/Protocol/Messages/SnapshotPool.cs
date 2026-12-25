@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Relay.Sim;
 
 namespace Relay.Protocol
 {
@@ -32,6 +33,11 @@ namespace Relay.Protocol
         {
             if (snapshot.LeaveTo(this)) _free.Enqueue(snapshot);
         }
+
+        private BagSnapshot _bag = BagSnapshot.Empty;
+
+        /// <summary>The same object as last time when nothing in it is different: only a purchase makes a new one.</summary>
+        internal BagSnapshot BagOf(IReadOnlyList<ItemId> slots, int spentGold, int undoCount) => _bag.Is(slots, spentGold, undoCount) ? _bag : _bag = new BagSnapshot(slots, spentGold, undoCount);
 
         /// <summary>The one answer of this client, written over by the next call: send it at once.</summary>
         public SnapshotAckMessage AckOf(int tick) => _ack.With(tick);

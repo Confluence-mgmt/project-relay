@@ -45,6 +45,18 @@ namespace Relay.Sim
 
         public int UndoCount => _undo.Length;
 
+        public bool IsEmpty => Array.TrueForAll(_slots, s => s == ItemId.None);
+
+        public HeroBag() { }
+
+        /// <summary>For a client, which is told both. It cannot take anything back by itself.</summary>
+        public HeroBag(IReadOnlyList<ItemId> slots, int spentGold)
+        {
+            if (slots == null || slots.Count != ItemTable.SlotCount) throw new ArgumentException($"A bag has {ItemTable.SlotCount} slots.", nameof(slots));
+            for (int i = 0; i < _slots.Length; i++) _slots[i] = slots[i];
+            SpentGold = spentGold;
+        }
+
         /// <summary>What he can spend.</summary>
         /// <param name="earnedGold">Everything he was ever paid, without the gold he starts with.</param>
         public int PocketGold(int earnedGold)
@@ -190,8 +202,13 @@ namespace Relay.Sim
             return (ItemId[])_slots.Clone();
         }
 
-        /// <summary>No array in here is ever written again, each change makes a new one. So the copies may share them.</summary>
-        public HeroBag Clone() => (HeroBag)MemberwiseClone();
+        public HeroBag Clone()
+        {
+            var clone = (HeroBag)MemberwiseClone();
+            clone._slots = (ItemId[])_slots.Clone();
+            clone._undo = Array.ConvertAll(_undo, b => new Before((ItemId[])b.Slots.Clone(), b.SpentGold));
+            return clone;
+        }
 
         public void WriteTo(StateHasher hasher)
         {

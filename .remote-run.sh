@@ -1,0 +1,1 @@
+export PROBE_BOTS=1; dotnet test -c Release Tests/Relay.Sim.Tests --filter "FullyQualifiedName~ProbeTests" --logger "console;verbosity=detailed" 2>&1 | grep -vE "^\s*$|xUnit.net|->" | cut -c1-260 | tail -110

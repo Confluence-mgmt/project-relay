@@ -76,7 +76,7 @@ def corner(im, I, s):
         g = badge(8, "brass"); lay(im, g, (X_+146-g.width/2, Y_+28-g.height/2)); o = Image.new("RGBA", (24, 24)); ImageDraw.Draw(o).ellipse([7, 7, 16, 16], fill=(110, 232, 130, 255) if a["ult"] else (40, 42, 48, 255)); lay(im, o.filter(ImageFilter.GaussianBlur(.7)), (X_+146-12, Y_+28-12))
 def score(im, I, s):
     X_ = 1536; place(im, panel(392, 38, "dark", cut=9, seed=31, lift=6), X_, -4); x = X_+18
-    write(im, (x, 16), str(s["score"][0]), "strong", 21, BLUE, "lm", 1); write(im, (x+32, 16), "vs", "text", 12, QUIET, "lm", 1); write(im, (x+54, 16), str(s["score"][1]), "strong", 21, RED, "lm", 1); lay(im, sign("swords", 18), (x+96, 3)); write(im, (x+122, 16), s["kda"], "strong", 17, PARCH, "lm", 1); lay(im, sign("farm", 17), (x+200, 3)); write(im, (x+224, 16), s["farm"], "strong", 17, PARCH, "lm", 1); write(im, (X_+376, 16), s["clock"], "strong", 21, (255, 246, 226), "rm", 1)
+    write(im, (x, 16), str(s["score"][0]), "strong", 21, BLUE, "lm", 1); write(im, (x+32, 16), "vs", "text", 12, QUIET, "lm", 1); write(im, (x+54, 16), str(s["score"][1]), "strong", 21, RED, "lm", 1); lay(im, sign("swords", 18), (x+96, 3)); x = max(x+200, write(im, (x+122, 16), s["kda"], "strong", 17, PARCH, "lm", 1)+14); lay(im, sign("farm", 17), (x, 3)); write(im, (x+24, 16), s["farm"], "strong", 17, PARCH, "lm", 1); write(im, (X_+376, 16), s["clock"], "strong", 21, (255, 246, 226), "rm", 1)
     for i, (a, helps, b, ours) in enumerate(s["feed"]):
         y = 50+48*i; w = 176+30*len(helps); x = 1912-w; g = np.linspace(0, 1, w)[None, :, None]; place(im, panel(w-22, 30, "dark", cut=6, trim=False, lift=4, seed=36), x, y+4)
         portrait(im, I[b], 1912-22, y+19, 40, "red" if ours else "blue", 3, RED if ours else BLUE, True); lay(im, sign("swords", 22), (1912-22-58-13, y+4)); X2 = 1912-22-112
@@ -89,7 +89,7 @@ def middle(im, I, s):
     for i in range(2): b = badge(7, "brass"); lay(im, b, (1012+18*i-b.width/2, 20-b.height/2)); o = Image.new("RGBA", (20, 20)); ImageDraw.Draw(o).ellipse([6, 6, 13, 13], fill=(255, 150, 50, 255) if i < s["seals"] else (30, 32, 38, 255)); lay(im, o.filter(ImageFilter.GaussianBlur(.6)), (1012+18*i-10, 10))
 def tint(g, t, on): c = np.asarray(g, "f4").copy(); l = c[..., :3].mean(-1, keepdims=True); c[..., :3] = np.clip(l*(np.array([.62, 1.05, 1.9]) if t == 0 else np.array([1.9, .66, .52]))*1.15, 0, 255) if on else l*.42; return Image.fromarray(c.astype("u1"))
 def news(im, I, s):
-    a, b, head, sub = s; x, y, w = 960, 98, 440; r = Relief(w, 80, seed=41); m = r.poly([(56, 18), (w-56, 18), (w-30, 40), (w-56, 62), (56, 62), (30, 40)]); r.slab(m, "steel", 6, 5, base=0, dent=.45); r.slab(r.rim(m, 3.4, 5), "brass", 1.4, 1, dent=0); r.carve(np.where(r.inside(m) > 7, 1., 0), 2.5, 2, "dark"); lay(im, r.picture(shadow=14, ember=.6), (x-w/2, y-40))
+    a, b, head, sub = s; x, y, w = 960, 98, 2*int((int(font("strong", int(13*LARGER[0]+.5)).getlength(sub))+212)/2); r = Relief(w, 80, seed=41); m = r.poly([(56, 18), (w-56, 18), (w-30, 40), (w-56, 62), (56, 62), (30, 40)]); r.slab(m, "steel", 6, 5, base=0, dent=.45); r.slab(r.rim(m, 3.4, 5), "brass", 1.4, 1, dent=0); r.carve(np.where(r.inside(m) > 7, 1., 0), 2.5, 2, "dark"); lay(im, r.picture(shadow=14, ember=.6), (x-w/2, y-40))
     portrait(im, I[a], x-w/2+50, y, 56, "brass", 4, BLUE); portrait(im, I[b], x+w/2-50, y, 56, "steel", 4, RED, True); write(im, (x, y-8), head, "show", 25, (255, 240, 208), "mm", 2, gradient=(255, 204, 120)); write(im, (x, y+10), sub, "strong", 13, (222, 216, 200), "mm", 1)
 def overhead(im, x, y, name, lv, hp, full, team, was=None, shield=0, me=False, w=112):
     w, tall = (134, 15) if me else (w, 12)
@@ -102,8 +102,10 @@ def ground_ring(im, x, y, r, colour, wide=2.5, power=1.):
     for q, a in ((m.filter(ImageFilter.GaussianBlur(4)), 1.3*power), (m, power)): c = Image.new("RGBA", (n, n), (*colour, 0)); c.putalpha(q.point(lambda v: min(255, int(v*a)))); lay(im, c, (x-n/2, y-n/2))
 def own_area(im, x, y, r): ground_ring(im, x, y, r, (236, 232, 214), 1.3, .42)
 def danger(im, x, y, r, share=1.):
-    """Only what an enemy is about to hit: filled, a thick red edge with a dark line round it. A brighter fill runs round like a clock: when it is whole, it lands."""
-    k = 2; n = int(r*2+30); yy, xx = np.mgrid[0:n, 0:n]-n/2+.5; d = np.hypot(xx, yy/.819); t = (np.arctan2(xx, -yy)/(2*math.pi)) % 1; on = np.clip(r-d, 0, 1); hot = on*(t < share); edge = np.clip(3.4-abs(d-r+1.5), 0, 1); dark = np.clip(2.6-abs(d-r-3.2), 0, 1); hand = on*np.exp(-((((t-share+.5) % 1)-.5)*d*2*math.pi/1.6)**2)*(d < r-3)
-    a = np.zeros((n, n, 4), "f4"); a[..., :3] = (226, 28, 18); a[..., 3] = 44*on+96*hot; m = np.clip(hand*.8, 0, 1)[..., None]; a = a*(1-m)+np.array([255, 150, 120, 235])*m; m = dark[..., None]; a = a*(1-m)+np.array([30, 4, 4, 225])*m; m = edge[..., None]; a = a*(1-m)+np.array([255, 52, 34, 255])*m; lay(im, Image.fromarray(np.clip(a, 0, 255).astype("u1"), "RGBA"), (x-n/2, y-n/2))
+    """Only what an enemy is about to hit: a thick red edge with a dark line round it. The strong fill grows from the middle: when it reaches the edge, it lands."""
+    k = 2; n = int(r*2+30)*k; yy, xx = np.mgrid[0:n, 0:n]/k-n/k/2+.5/k; d = np.hypot(xx, yy/.819); g = share*(r-4); on = np.clip(r-d, 0, 1); full = np.clip(g-d+.5, 0, 1); front = np.exp(-((d-g)/1.5)**2)*(share < 1); edge = np.clip(3.6-abs(d-r+1.6), 0, 1); dark = np.clip(2.6-abs(d-r-3.4), 0, 1)
+    a = np.zeros((n, n, 4), "f4"); a[..., :3] = (214, 24, 16); a[..., 3] = (46+30*np.clip(d/r, 0, 1)**6)*on+full*(74+50*np.clip(d/max(g, 1), 0, 1)**3)
+    for m, c in ((front*.9, (255, 146, 110, 240)), (dark, (26, 3, 3, 235)), (edge, (255, 50, 32, 255))): m = m[..., None]; a = a*(1-m)+np.array(c, "f4")*m
+    q = Image.fromarray(np.clip(a, 0, 255).astype("u1"), "RGBA").resize((n//k, n//k), Image.LANCZOS); lay(im, q, (x-n/k/2, y-n/k/2))
 def number(im, x, y, s, kind="hit"):
     c, g, size = {"hit": ((255, 236, 200), (255, 150, 60), 24), "crit": ((255, 240, 170), (255, 96, 24), 40), "gold": ((255, 236, 140), (240, 180, 50), 20), "hurt": ((255, 120, 100), (226, 40, 30), 22)}[kind]; write(im, (x, y), s, "show", size, c, "mm", 3, gradient=g)

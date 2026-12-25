@@ -29,8 +29,9 @@ namespace Relay.Game
         {
             ShopButtons read = ShopControls.Left(controls.Read(Window.IsTyping), pressed); // read on every frame, see there
             if (shop == null) return;
-            Window.IsAside = DuelControls.IsTableHeld();
+            Window.IsAside = pressed.HasKeys && DuelControls.IsTableHeld();
             Window.Update(shop, read, view, now);
+            if (Window.IsTyping) DuelControls.Type();
             Window.Filter(ref pressed, view);
         }
 

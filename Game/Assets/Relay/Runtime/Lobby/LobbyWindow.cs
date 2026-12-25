@@ -676,7 +676,7 @@ namespace Relay.Game
             {
                 if (!orders.HasKeys || lobby.Screen != LobbyScreen.Match || !lobby.buttons.Escape) return;
                 lobby.IsMenuOpen = true;
-                orders.HasKeys = false;
+                orders = new DuelButtons(); // also what went down together with it
             }
 
             public void Draw(HudPen pen, Camera view) { }

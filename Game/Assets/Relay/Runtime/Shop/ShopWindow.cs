@@ -178,6 +178,7 @@ namespace Relay.Game
             {
                 pressed.RightClick = pressed.LeftClick = false;
                 pressed.WalkTo = null;
+                DuelControls.DropMouse(ref pressed);
             }
             // While he types no key is left, also none that comes to the game later. The mouse beside the window goes on.
             if (IsTyping) pressed = MouseOf(pressed);

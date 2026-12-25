@@ -14,23 +14,30 @@ namespace Relay.Game
         private static readonly GameKey[] All = (GameKey[])Enum.GetValues(typeof(GameKey));
         private static readonly Key[] OfUnity = Array.ConvertAll(All, key => Enum.TryParse(key.ToString(), out Key found) ? found : Key.None);
 
-        private readonly bool[] pressed = new bool[ActionInfo.All.Count], held = new bool[ActionInfo.All.Count], released = new bool[ActionInfo.All.Count];
+        private readonly bool[] pressed = new bool[ActionInfo.All.Count], held = new bool[ActionInfo.All.Count], released = new bool[ActionInfo.All.Count], byMouse = new bool[ActionInfo.All.Count];
 
         public bool IsPressed(GameAction action) => pressed[(int)action];
         public bool IsHeld(GameAction action) => held[(int)action];
         public bool IsReleased(GameAction action) => released[(int)action];
 
-        public void Read(KeySet keys)
+        /// <summary>Whether it was a button of the mouse that pressed it. Over a window that click means something else.</summary>
+        public bool IsPressedByMouse(GameAction action) => byMouse[(int)action];
+
+        /// <param name="isTyping">Then letters and signs are no keys.</param>
+        public void Read(KeySet keys, bool isTyping = false)
         {
             bool hasFocus = Application.isFocused;
             for (int i = 0; i < pressed.Length; i++)
             {
-                pressed[i] = held[i] = released[i] = false;
+                pressed[i] = held[i] = released[i] = byMouse[i] = false;
                 for (int place = 0; place < KeySet.Places; place++)
                 {
-                    if (!(ButtonOf(keys.Of((GameAction)i, place)) is ButtonControl button)) continue;
+                    GameKey key = keys.Of((GameAction)i, place);
+                    if (!(ButtonOf(key) is ButtonControl button)) continue;
                     bool down = button.wasPressedThisFrame, up = button.wasReleasedThisFrame, isDown = button.isPressed;
+                    if (isTyping && KeyNames.Writes(key)) continue; // but it was asked
                     pressed[i] |= down && hasFocus;
+                    byMouse[i] |= down && hasFocus && key >= GameKey.MouseLeft && key <= GameKey.MouseForward;
                     released[i] |= up && hasFocus;
                     held[i] |= isDown && hasFocus;
                 }
@@ -38,10 +45,10 @@ namespace Relay.Game
         }
 
         /// <summary>Whether one of its keys is down now. For whoever asks between two <see cref="Read"/>.</summary>
-        public static bool IsDown(KeySet keys, GameAction action)
+        public static bool IsDown(KeySet keys, GameAction action, bool isTyping)
         {
             for (int place = 0; place < KeySet.Places; place++)
-                if (ButtonOf(keys.Of(action, place)) is ButtonControl button && button.isPressed) return Application.isFocused;
+                if (ButtonOf(keys.Of(action, place)) is ButtonControl button && button.isPressed && !(isTyping && KeyNames.Writes(keys.Of(action, place)))) return Application.isFocused;
             return false;
         }
 

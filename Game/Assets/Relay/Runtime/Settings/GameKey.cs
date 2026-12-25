@@ -65,6 +65,10 @@ namespace Relay.Game
         /// <summary>Whether another keyboard may have another letter there. Then the name comes from it.</summary>
         public static bool IsLetterOrSign(GameKey key) => key >= GameKey.A && key <= GameKey.Z || key >= GameKey.Backquote && key <= GameKey.Slash;
 
+        /// <summary>Whether it writes something. While he types, such a key is a letter and nothing else.</summary>
+        public static bool Writes(GameKey key) =>
+            key >= GameKey.A && key <= GameKey.Digit0 || key == GameKey.Space || key >= GameKey.Backquote && key <= GameKey.Slash || key >= GameKey.Numpad0 && key <= GameKey.NumpadPeriod;
+
         /// <summary>Why no action can have this key. Null if one can.</summary>
         public static string WhyNot(GameKey key)
         {

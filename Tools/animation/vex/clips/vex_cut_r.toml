@@ -54,9 +54,9 @@ at = 3
 pose = "load"
 
 [[key]]
-at = 3.8
+at = 3.7
 pose = "load"
-chest_rot = [-76, 28, 11]
+chest_rot = [-71, 31, 9]
 
 [[key]]
 at = 6

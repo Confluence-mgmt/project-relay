@@ -45,7 +45,7 @@ def fighter(team):
     t.bone("shield", "fore_l", (.38, -.12, .62)); K = turn(z=22) @ turn(x=4); c = np.array([.40, -.24, .66])
     if blue: t.add(turned([(-.02, .255), (.015, .255), (.055, .15), (.07, .03)], 12), "enamel", "shield", c, K @ turn(x=90), bevel=.010); t.add(ring(.25, .045, .055, 12), "bronze", "shield", c, K @ turn(x=90)); t.add(turned([(.03, .10), (.09, .07), (.12, .01)], 8), "bronze", "shield", c, K @ turn(x=90))
     else: t.add(slab([(-.19, .22), (0, .29), (.19, .22), (.17, -.05), (0, -.36), (-.17, -.05)], .055), "bronze", "shield", c, K, bevel=.010); t.add(slab([(-.15, .19), (0, .245), (.15, .19), (.135, -.04), (0, -.29), (-.135, -.04)], .04), "enamel", "shield", c + (.012, -.032, 0), K, bevel=.012); t.add(gem(.06, .05, .05, 4), "bronze", "shield", c + (.02, -.055, .06), K @ turn(x=90))
-    t.socket("hit", "blade", g + (0, -.72, 0)); return t.finish(tone=.66)
+    t.socket("hit", "blade", g + (0, -.72, 0)); return t.finish(tone=.44)
 
 def archer(team):
     t = Thing(f"archer-{team}", team, quiet=.80); blue = team == "blue"
@@ -72,7 +72,7 @@ def archer(team):
     # quiver
     K = turn(y=24, x=-8); q = np.array([-.03, .165, .86]); t.add(turned([(-.17, .055), (.12, .075)], 7), "leather", "chest", q, K, bevel=.008); t.add(turned([(.09, .084), (.13, .084)], 7), "bronze", "chest", q, K)
     for i, (x, y) in enumerate(((0, .03), (-.035, -.02), (.035, -.02))): t.add(gem(.030, .11, .05, 4), "crystal", "chest", q + K @ np.array([x, y, .19 + .02 * i]), K)
-    t.socket("fx", "bow", c + (0, -.45, .05)); return t.finish(tone=.66)
+    t.socket("fx", "bow", c + (0, -.45, .05)); return t.finish(tone=.44)
 
 def ram(team):
     """Not a cart but a beast: a forged ram that carries its own furnace. Its horns are the widest thing on the road."""
@@ -101,6 +101,6 @@ def ram(team):
     a = np.linspace(-.3, 4.9, 11); r = np.linspace(.25, .10, 11); w = np.linspace(.105, .034, 11); w[-1] = .006; path = np.stack([.20 + .26 * np.linspace(0, 1, 11) ** .7, .06 + np.sin(a) * r * 1.2, .02 + np.cos(a) * r], 1); path[0] = (.08, -.05, .13)
     t.add(tube(path, w, 6, (1, 0, 0)), "horn", "head", (0, -.74, .97), edge=1, mirror=True)
     for i in (3, 6): d = path[i + 1] - path[i]; x = unit(np.cross((1, 0, 0), d)); t.add(turned([(-.022, w[i] * 1.20), (.022, w[i] * 1.15)], 6), "gold", "head", path[i] + (0, -.74, .97), np.stack([np.cross(x, unit(d)), x, unit(d)], 1), mirror=True)
-    t.socket("hit", "log", (0, -1.36, 1.27)); return t.finish(tone=.66)
+    t.socket("hit", "log", (0, -1.36, 1.27)); return t.finish(tone=.44)
 
 ALL = {"fighter": fighter, "archer": archer, "ram": ram}

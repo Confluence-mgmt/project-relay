@@ -1,9 +1,10 @@
-"""python deliver.py <folder of things> <folder out> [name ...]     for the engine: one FBX for each thing (mesh, corner colours, skeleton) with all its moves in it, 60 pictures a
+"""python deliver.py <folder of things> <folder out> [name ...]     for the engine: one FBX for each thing (mesh, skeleton) and its three pictures with all its moves in it, 60 pictures a
 second, y up, facing +z in Unity. For gates and cores also the broken state as a still. Never into the repo. Then every file is read back and compared."""
 import math, os, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE), str(HERE.parents[1] / "characters")]
 import bpy, numpy as np
+from PIL import Image
 from mathutils import Matrix
 from world import kit
 import library, motion
@@ -53,7 +54,9 @@ def write(folder, out, name):
         start = round(a.frame_range[0])
         for k in sorted({0, len(R) // 3, len(R) * 2 // 3, len(R) - 1}):
             bpy.context.scene.frame_set(start + k); dg = bpy.context.evaluated_depsgraph_get(); e = ob.evaluated_get(dg); me = e.to_mesh(); q = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", q); w = np.array(e.matrix_world); q = q.reshape(-1, 3) @ w[:3, :3].T + w[:3, 3]; worst = max(worst, float(np.linalg.norm(q - B.points(Z, R[k], T[k], S[k]), axis=1).max()))
-    colours = len(ob.data.color_attributes); print(f"{name:18} {len(M)} moves, {os.path.getsize(f) // 1024} KB, furthest point off by {worst * 1000:.1f} mm, colours {'yes' if colours else 'NO'}", flush=True); return worst < .004 and colours
+    back = np.empty(len(ob.data.loops) * 2); ob.data.uv_layers[0].data.foreach_get("uv", back); lost = len(back) != Z["uv"].size or np.abs(back.reshape(-1, 2) - Z["uv"]).max() > 1e-4
+    for k in ("colour", "glow", "surface"): Image.fromarray(Z[k]).save(f"{out}/{name}-{k}.png")
+    print(f"{name:18} {len(M)} moves, {os.path.getsize(f) // 1024} KB, furthest point off by {worst * 1000:.1f} mm, pictures {'LOST' if lost else 'in place'}", flush=True); return worst < .004 and not lost
 
 if __name__ == "__main__":
     folder, out, *names = sys.argv[1:]; os.makedirs(out, exist_ok=True); all_ = sorted(p.stem for p in Path(folder).glob("*.npz")); bad = [n for n in all_ if (not names or any(n.startswith(x) for x in names)) and not write(folder, out, n)]

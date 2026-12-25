@@ -8,11 +8,12 @@ namespace Relay.Protocol.Tests.Messages
         private static readonly BeaconSnapshot Mine = new(Team.Blue, true, new Vec2(4_000, -300), 90, 210), Theirs = new(Team.Red, false, new Vec2(-4_000, 300), 101, 221);
         private static readonly ResonanceSnapshot Field = new(Team.Red, new Vec2(1_234, 5_678), 3_000, 80, 30, 171);
 
-        private static SnapshotMessage Snapshot(MysticSnapshot? mystic, int tick = 100)
+        private static SnapshotMessage Snapshot(MysticSnapshot? mystic, int tick = 100, AbilitySlot? cast = null)
         {
             var hero = new WorldState(1, Enumerable.Repeat(MiraKit.Practice, 6).ToArray()).Heroes[0];
             hero.Abilities[2] = new AbilityState(0, 400, 90);
-            return new SnapshotMessage(tick, 0, new[] { HeroSnapshot.From(hero, 0, 0) }, OwnSnapshot.From(hero, 0, 0), mystic: mystic);
+            if (cast.HasValue) hero.Cast = new ActiveCast(1, cast.Value, 94, Direction.From(new Vec2(1, 0)));
+            return new SnapshotMessage(tick, 0, new[] { HeroSnapshot.From(hero, 0, 0) }, OwnSnapshot.From(hero, cast.HasValue ? 1 : 0, 0), mystic: mystic);
         }
 
         private static byte[] Encode(Message message)
@@ -54,6 +55,18 @@ namespace Relay.Protocol.Tests.Messages
                 Assert.Equal(isReady ? new AbilityState(1, 400, 0) : new AbilityState(0, 400, 90), snapshot.ButtonOf(MiraKit.Practice, AbilitySlot.E));
                 Assert.Equal(snapshot.Own!.Abilities[0], snapshot.ButtonOf(MiraKit.Practice, AbilitySlot.Q));
                 Assert.Equal(snapshot.Own.Abilities[2], snapshot.ButtonOf(KiteKit.Practice, AbilitySlot.E));
+            }
+        }
+
+        /// <summary>One that is only announced counts while her own E still holds her, because it stands before she is free (ruling R138).</summary>
+        [Fact]
+        public void The_button_while_the_beacon_is_coming()
+        {
+            var coming = new BeaconSnapshot(Team.Blue, true, default, 100, 220);
+            foreach (var (slot, isReady) in new[] { (AbilitySlot.E, true), (AbilitySlot.Q, false), ((AbilitySlot?)null, false) })
+            {
+                var snapshot = Snapshot(new MysticSnapshot(new[] { coming }, Array.Empty<ResonanceSnapshot>()), cast: slot);
+                Assert.Equal(isReady ? 1 : 0, snapshot.ButtonOf(MiraKit.Practice, AbilitySlot.E).Charges);
             }
         }
 

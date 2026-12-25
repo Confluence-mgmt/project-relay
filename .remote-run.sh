@@ -1,0 +1,1 @@
+RELAY_MATCHES=200 RELAY_FROM=81000 dotnet test Tests/Relay.Sim.Tests --filter "FullyQualifiedName~BotLevelTests.Steps|FullyQualifiedName~BotLevelTests.Beginner_can" --logger "console;verbosity=detailed" 2>&1 | grep -E "beats|won |alone|Failed|Assert"

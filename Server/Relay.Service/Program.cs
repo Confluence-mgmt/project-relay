@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,7 +9,8 @@ namespace Relay.Service
     /// <summary>The room service, or with the word "match" one match server for it. Exit code 2: it must not start like this.</summary>
     internal static class Program
     {
-        private const string Usage = "options: --identity <stand-in> --port <0 to 65535, 0 picks one> --bots <beginner, regular or strong>";
+        private static readonly string BotLevels = string.Join(", ", new ServiceSettings().Rooms.BotLevels);
+        private static readonly string Usage = $"options: --identity <stand-in> --port <0 to 65535, 0 picks one> --bots <one of {BotLevels}: until the leader of a room chooses>";
 
         private static async Task<int> Main(string[] args)
         {
@@ -37,7 +39,7 @@ namespace Relay.Service
                         default: throw new ArgumentException($"Unknown option {args[i]}.");
                     }
                 }
-                if (Relay.Sim.BotSkill.Find(bots) == null) throw new ArgumentException("Bots are beginner, regular or strong.");
+                if (!new ServiceSettings().Rooms.BotLevels.Contains(bots)) throw new ArgumentException($"Bots are one of {BotLevels}.");
                 check = IdentityChecks.Of(identity);
             }
             catch (Exception e) when (e is ArgumentException or FormatException or OverflowException)

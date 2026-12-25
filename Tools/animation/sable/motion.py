@@ -27,7 +27,7 @@ class Rig(rig.Rig):
         f["info"].update(reach_prism=far/(l1+l2), tip=end + T @ v(0, 0, .36), wind=float(c["wind"]), open=float(c["open"])); return f
 
 # ---- mantle ------------------------------------------------------------------------------------------------------------------------------
-cloth.SKIRT = dict(skirt_fl=("thigh_l", .75), skirt_fr=("thigh_r", .75), tabard=("lead", .55)); cloth.SASH = {}
+cloth.SKIRT = dict(skirt_fl=("thigh_l", .92), skirt_fr=("thigh_r", .92), tabard=("lead", .55)); cloth.SASH = {}
 CHAINS = dict(cape_l=-1, cape_b=0, cape_r=1); STIFF, DAMP = (210, 150, 110), (10., 8.5, 7.)
 class Drape(cloth.Drape):
     """The workshop's skirt panels, and the mantle: three lines of three parts, each a weight on a spring in the world. It is stiff, so its own shape counts most: it

@@ -14,4 +14,4 @@ lean = 8
 kick = 0.9
 hip_yaw = 9
 hip_roll = 4
-open = 0.5
+open = 0.7

@@ -35,7 +35,7 @@ def finish(g):
     k = kindof == "crystal"                                                                                                                              # ---- crystal: dark heart, bright broken edges, fire inside
     if k.any():
         bed = noise(at[k] * [9, 9, 4], 71, 3); vein = np.abs(noise(at[k] * 11 + 3, 72, 2)); facet = .60 + .55 * np.clip(N[k] @ np.array([-.45, -.55, .70]), -1, 1); e = 1 - step(far[k] + .0015 * bed, .0015, .0060); inner = step(far[k], .004, .050); base = np.array([.52, .06, .62]) * (1 - inner[:, None]) + np.array([.95, .20, .80]) * inner[:, None]
-        v = base * (facet * (1 + .30 * bed))[:, None]; crack = np.clip(1 - vein / .05, 0, 1) * .8; v = v * (1 - crack[:, None]) + np.array([1., .62, .98]) * crack[:, None]; v = v * (1 - .92 * e[:, None]) + np.array([.98, .93, 1.]) * (.92 * e[:, None]); col[k] = v; rough[k] = .16 + .10 * np.abs(bed); metal[k] = 0; glow[k] = .42 + .40 * crack + .30 * e + .16 * inner
+        v = base * (facet * (1 + .30 * bed))[:, None]; crack = np.clip(1 - vein / .035, 0, 1) * .5; v = v * (1 - crack[:, None]) + np.array([1., .62, .98]) * crack[:, None]; v = v * (1 - .92 * e[:, None]) + np.array([.98, .93, 1.]) * (.92 * e[:, None]); col[k] = v; rough[k] = .16 + .10 * np.abs(bed); metal[k] = 0; glow[k] = .42 + .40 * crack + .30 * e + .16 * inner
     k = kindof == "hair"
     if k.any(): hang = 1 - step(z[k] - sk.face["hair"][2], -.05, .02); s = noise(at[k] * [210, 210, 10], 81, 2) * hang; g2 = noise(at[k] * [90, 90, 6], 82, 2) * hang; col[k] *= (1 + .16 * s + .05 * g2)[:, None]; hgt[k] = 1.3 * s; rough[k] = np.clip(.42 + .10 * s, .25, .9)
     k = np.isin(kindof, ("gold", "steel"))

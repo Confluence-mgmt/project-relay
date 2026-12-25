@@ -9,13 +9,13 @@ from sable import look, sable
 from factory import paint, scene, show as factory
 from factory.skeleton import axis_angle
 
-CLOTH = {"skirt_fl1": dict(follow=("thigh_l", .75)), "skirt_fr1": dict(follow=("thigh_r", .75)), "tabard1": dict(turn=[("x", -14)]), "tabard2": dict(turn=[("x", 6)]), "cape_l1": dict(turn=[("y", -13)]), "cape_r1": dict(turn=[("y", 13)]), "cape_b1": dict(turn=[("x", 5)])}
+CLOTH = {"skirt_fl1": dict(follow=("thigh_l", .92)), "skirt_fr1": dict(follow=("thigh_r", .92)), "tabard1": dict(turn=[("x", -14)]), "tabard2": dict(turn=[("x", 6)]), "cape_l1": dict(turn=[("y", -13)]), "cape_r1": dict(turn=[("y", 13)]), "cape_b1": dict(turn=[("x", 5)])}
 LEGS = {"thigh_l": dict(to=("calf_l", (.24, -.42, -.88))), "calf_l": dict(to=("foot_l", (.04, .10, -1))), "foot_l": dict(to=("ball_l", (.14, -1, -.34))), "thigh_r": dict(to=("calf_r", (-.26, .06, -.96))), "calf_r": dict(to=("foot_r", (-.10, .26, -.96))), "foot_r": dict(to=("ball_r", (-.62, -.76, -.34)))}
 tilt = lambda x, y, z: axis_angle((1, 0, 0), x) @ axis_angle((0, 1, 0), y) @ axis_angle((0, 0, 1), z)
 READY = CLOTH | LEGS | {   # upright and still, the prism over her open left hand, two fingers of the right one low before her
     "pelvis": dict(turn=[("z", -10)]), "spine_01": dict(turn=[("x", -2)]), "spine_02": dict(turn=[("x", -3), ("z", 3)]), "spine_03": dict(turn=[("x", -4), ("z", 3)]), "neck_01": dict(turn=[("z", 3), ("x", 4)]), "Head": dict(turn=[("z", 4), ("x", 5), ("y", -4)]),
     "upperarm_l": dict(to=("lowerarm_l", (.78, -.28, -.56)), twist=0), "lowerarm_l": dict(to=("hand_l", (.62, -.66, .30)), twist=70), "upperarm_r": dict(to=("lowerarm_r", (-.62, -.02, -.78)), twist=0), "lowerarm_r": dict(to=("hand_r", (-.38, -.86, -.12)), twist=-10),
-    "_prism": dict(at=(.80, -.40, 1.76), turn=tilt(6, 12, 25), open=0)}
+    "_prism": dict(at=(.74, -.42, 1.62), turn=tilt(6, 12, 25), open=0)}
 CAST = CLOTH | LEGS | {    # hands apart along the strip, the prism open between them
     "pelvis": dict(turn=[("z", -24), ("x", 5)]), "spine_01": dict(turn=[("x", 6)]), "spine_02": dict(turn=[("x", 6), ("z", 8)]), "spine_03": dict(turn=[("x", 4), ("z", 8)]), "neck_01": dict(turn=[("z", 4), ("x", -4)]), "Head": dict(turn=[("z", 6), ("x", -4)]), "thigh_l": dict(to=("calf_l", (.30, -.78, -.55))), "calf_l": dict(to=("foot_l", (.02, .20, -1))), "thigh_r": dict(to=("calf_r", (-.34, .46, -.82))), "calf_r": dict(to=("foot_r", (-.06, .72, -.70))),
     "upperarm_l": dict(to=("lowerarm_l", (.62, -.76, -.10)), twist=0), "lowerarm_l": dict(to=("hand_l", (.30, -.95, .12)), twist=60), "upperarm_r": dict(to=("lowerarm_r", (-.94, .22, .10)), twist=0), "lowerarm_r": dict(to=("hand_r", (-.88, .30, .40)), twist=-20), "_prism": dict(at=(.10, -.86, 1.42), turn=tilt(78, 0, 20), open=26)}

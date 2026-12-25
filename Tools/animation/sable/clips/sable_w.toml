@@ -12,13 +12,13 @@ hips = [0, -0.05, -0.13]
 hips_rot = [-6, 0, 0]
 chest_rot = [-2, -2, 0]
 head_rot = [0, 6, 0]
-hand_l = [-0.26, 0.42, 1.44]
+hand_l = [-0.25, 0.40, 1.36]
 elbow_l = 74
 fist_l = -60
-hand_r = [0.26, 0.42, 1.44]
+hand_r = [0.25, 0.40, 1.36]
 elbow_r = 74
 fist_r = -60
-prism = [0, 0.86, 1.36]
+prism = [0.00, 0.81, 1.29]
 spin = [0, 0, 0]
 open = 32
 wind = 0.7
@@ -30,8 +30,8 @@ pose = "guard"
 [[key]]
 at = 0.9
 pose = "guard"
-hand_l = [-0.53, 0.24, 1.32]
-prism = [-0.44, 0.74, 1.80]
+hand_l = [-0.50, 0.23, 1.25]
+prism = [-0.42, 0.70, 1.70]
 arrive = 1
 leave = 1
 
@@ -56,8 +56,8 @@ open = 26
 [[key]]
 at = 12.5
 pose = "guard"
-hand_l = [-0.46, 0.32, 1.32]
-prism = [-0.50, 0.68, 1.74]
+hand_l = [-0.44, 0.30, 1.25]
+prism = [-0.48, 0.66, 1.70]
 spin = [40, 3, -3]
 open = 8
 

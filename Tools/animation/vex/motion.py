@@ -24,11 +24,18 @@ REST = {s: basis(np.array(HOLD[s]["point"]), np.array(HOLD[s]["edge"])) for s in
 def blade_turn(s, c): M = aim(c); return basis(M @ v(0, 1, 0), M @ v(0, 0, -1)) @ REST[s].T
 
 class Rig(rig.Rig):
+    def within(self, c):
+        """A hand that is asked to go further than the arm is long is slowed down over the last bit, so a long reach never snaps an elbow straight."""
+        D, P = self.torso(c); c = dict(c)
+        for s in "rl":
+            S = P["spine_03"] + D["spine_03"] @ (self.head["upperarm_"+s] - self.head["spine_03"]); L = sum(self.len[s][:2]); to = c["hand_"+s] - S; far = np.linalg.norm(to)/L
+            if far > .95: c["hand_"+s] = S + to/far*(.95 + .10*(1 - np.exp(-(far-.95)/.10)))
+        return c
     def solve(self, c):
-        f = super().solve(c); D, P, h, info = f["D"], f["P"], self.head, f["info"]
+        f = super().solve(self.within(c)); D, P, h, info = f["D"], f["P"], self.head, f["info"]
         for s in "rl":
             want, thing, low, end = blade_turn(s, c["blade_"+s]), "blade_"+s, "lowerarm_"+s, "hand_"+s; arm = unit(h[end] - h[low]); base = D[low]; rel = base.T @ want; q = quat(rel); tw = math.degrees(2*math.atan2(float(q[1:] @ arm), q[0])); tw = (tw+180) % 360 - 180; tw = tw if abs(tw) <= 125 else math.copysign(125*(180-abs(tw))/55, tw)          # no seam where a turn to the left becomes one to the right
-            D[low] = base @ axis(arm, tw*.6); near = base @ axis(arm, tw); off = angle(near.T @ want); D[end] = slerp(near, want, min(1., WRIST/max(off, 1e-6))); D[thing] = want; info["grip_"+s] = angle(D[end].T @ want)
+            D[low] = base @ axis(arm, tw*.6); near = base @ axis(arm, tw); off = angle(near.T @ want); D[end] = slerp(near, want, min(1., WRIST/max(off, 1e-6))); want = slerp(near, want, min(1., (WRIST+GRIP-3)/max(off, 1e-6))); D[thing] = want; info["grip_"+s] = angle(D[end].T @ want)
             for b in (thing, "middle_01_"+s): P[b] = P[end] + D[end] @ (h[b] - h[end])
             D["middle_01_"+s] = D[end]; info["knuckles_"+s] = P[end] + D[end] @ self.hand[s]*body.SET["knuckles"]; info["point_"+s] = P[thing] + want @ (unit(np.array(HOLD[s]["point"]))*HOLD[s]["long"]); info["root_"+s] = P[thing] + want @ (unit(np.array(HOLD[s]["point"]))*HOLD[s]["long"]*.22)
         return f

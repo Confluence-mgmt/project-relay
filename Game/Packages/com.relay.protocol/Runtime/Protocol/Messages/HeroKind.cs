@@ -9,6 +9,7 @@ namespace Relay.Protocol
         Jinwoo = 1,
         Braum = 2,
         Kite = 3,
+        Sable = 4,
         Vex = 5,
     }
 
@@ -20,6 +21,7 @@ namespace Relay.Protocol
             (HeroKind.Jinwoo, JinwooKit.Hero, JinwooKit.Practice),
             (HeroKind.Braum, BraumKit.Hero, BraumKit.Practice),
             (HeroKind.Kite, KiteKit.Hero, KiteKit.Practice),
+            (HeroKind.Sable, SableKit.Hero, SableKit.Practice),
             (HeroKind.Vex, VexKit.Hero, VexKit.Practice),
         };
 

@@ -62,7 +62,7 @@ namespace Relay.Sim
             new AbilityAmount(AbilitySlot.Q, AmountId.ThreadLater, 95, HitKind.Physical, ScalesWith.BonusAttackDamage, 5_000),
             new AbilityAmount(AbilitySlot.R, AmountId.Rail, 310, HitKind.Physical, ScalesWith.BonusAttackDamage, 12_000));
 
-        // Sable and Mira are only thought through. Vex is measured (T-137): with 880 health he won 41 of 100 fights of three against three, with 940 46.
+        // Mira is only thought through. Sable is measured as she was thought through (T-136): 56 of 100. Vex is measured (T-137): with 880 health he won 41 of 100 fights of three against three, with 940 46.
         public static readonly HeroStats Sable = new HeroStats("Sable", Line(86_500, 3_400), Line(1_800, 125), Line(2_800, 100), Line(6_800, 200), 100, 5_100, 6_000, 3_150, 7,
             new AbilityAmount(AbilitySlot.Q, AmountId.SableQ, 165, HitKind.Magic, ScalesWith.AbilityPower, 7_000),
             new AbilityAmount(AbilitySlot.W, AmountId.SableShield, 90, null, ScalesWith.AbilityPower, 4_000),

@@ -63,6 +63,9 @@ namespace Relay.Sim
         /// <summary>The walls that heroes have raised, and the seams of those that will rise, in the order of their casts. Every change makes a new array.</summary>
         public Rampart[] Ramparts { get; private set; } = Array.Empty<Rampart>();
 
+        /// <summary>What heroes have drawn on the ground, from the press on, in the order of their casts. Every change makes a new array.</summary>
+        public GroundArea[] GroundAreas { get; private set; } = Array.Empty<GroundArea>();
+
         /// <summary>
         /// The living minions, in order of <see cref="Minion.Id"/>. One that dies stays with 0 HP until the end of the tick, and then the loop
         /// takes it out. Spawning and removing make a new array: never keep the old one while something spawns.
@@ -186,6 +189,19 @@ namespace Relay.Sim
         /// <summary>For a client, which has them from the server.</summary>
         public void SetRamparts(Rampart[] ramparts) => Ramparts = ramparts;
 
+        internal void Add(GroundArea area) => GroundAreas = With(GroundAreas, area);
+
+        /// <summary>For <see cref="Relay.Sim.GroundAreas"/>, and for a client, which has them from the server.</summary>
+        public void SetGroundAreas(GroundArea[] areas) => GroundAreas = areas;
+
+        /// <summary>Its owner's death takes it away, and until it is released also whatever ends his cast.</summary>
+        private bool GoesOn(in GroundArea area)
+        {
+            var owner = FindHero(area.OwnerId);
+            if (area.EndTick <= Tick + 1 || owner?.IsAlive == false) return false;
+            return area.IsReleased || area.CastId == 0 || owner?.Cast?.CastId == area.CastId;
+        }
+
         private bool GoesOn(in Rampart rampart)
         {
             var owner = FindHero(rampart.OwnerId);
@@ -194,10 +210,11 @@ namespace Relay.Sim
             return rampart.IsUp(Tick) || rampart.CastId == 0 || owner?.Cast?.CastId == rampart.CastId;
         }
 
-        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, dead minions are gone, and so are walls whose time is over.</summary>
+        /// <summary>For the loop, at the very end of a tick: fallen gates open the way, dead minions are gone, and so are walls and areas whose time is over.</summary>
         internal void CloseUnits()
         {
             if (Ramparts.Length > 0) Ramparts = Array.FindAll(Ramparts, r => GoesOn(r));
+            if (GroundAreas.Length > 0) GroundAreas = Array.FindAll(GroundAreas, a => GoesOn(a));
             int fallen = 0;
             for (int i = 0; i < Structures.Length; i++)
                 if (!Structures[i].IsAlive) fallen |= Structures[i].GateFlag;
@@ -329,6 +346,7 @@ namespace Relay.Sim
             clone.Structures = (Structure[])Structures.Clone();
             clone.Camps = Array.ConvertAll(Camps, c => c.Clone());
             clone.Ramparts = (Rampart[])Ramparts.Clone();
+            clone.GroundAreas = (GroundArea[])GroundAreas.Clone();
             clone.LanesMemory = LanesMemory.Clone();
             clone.CampsMemory = CampsMemory.Clone();
             clone.EconomyMemory = EconomyMemory.Clone();
@@ -355,6 +373,8 @@ namespace Relay.Sim
             foreach (var shot in FollowingShots) shot.WriteTo(hasher);
             hasher.AddLength(Ramparts.Length);
             foreach (var rampart in Ramparts) rampart.WriteTo(hasher);
+            hasher.AddLength(GroundAreas.Length);
+            foreach (var area in GroundAreas) area.WriteTo(hasher);
             hasher.Add(_nextMinionId);
             hasher.AddLength(Minions.Length);
             for (int i = 0; i < Minions.Length; i++) Minions[i].WriteTo(hasher);

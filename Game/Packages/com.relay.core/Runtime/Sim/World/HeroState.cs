@@ -116,6 +116,9 @@ namespace Relay.Sim
         /// <param name="first">At level 1. It counts for a hero without stats.</param>
         public (int Damage, HitKind Kind) DamageOf(AmountId id, int first) => DamageOf(Sheet, id, first);
 
+        /// <summary>The same for a shield or a heal, which has no kind.</summary>
+        public int AmountOf(AmountId id, int first) => Sheet is StatSheet sheet ? sheet.AmountOf(sheet.Hero.Ability(id)) : first;
+
         internal static (int Damage, HitKind Kind) DamageOf(StatSheet? sheet, AmountId id, int first)
         {
             if (sheet == null) return (first, HitKind.Physical);

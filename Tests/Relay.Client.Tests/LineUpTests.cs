@@ -178,7 +178,7 @@ namespace Relay.Client.Tests
 
         [Theory]
         [InlineData(0)] // missing
-        [InlineData(4)] // from a newer game
+        [InlineData(200)] // from a newer game
         [InlineData(255)]
         public void Unknown_hero(int number)
         {

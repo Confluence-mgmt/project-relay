@@ -220,7 +220,7 @@ Heroes grow, so the world must grow, or a carry would one-shot a wave at 8:00.
 
 - **Measured:** level 1 of Jinwoo, Braum and Kite against today's rules, the times of the levels, everything about items and specs in the other two documents. All with bots. The bench is throwaway code on
   a copy of T-092, the block and the kick included.
-- **Vex is measured** since T-137, see the end of "Alive since T-110". **Only thought through:** Sable and Mira. The Smith. Ember's magic (it was physical in the test).
+- **Vex is measured** since T-137, see the end of "Alive since T-110". **Sable** since T-136, at the same place. **Only thought through:** Mira. The Smith. Ember's magic (it was physical in the test).
 - **The bots are not people.** T-092 taught them to hold the block and to walk around one, but nobody has played against it with stats. The ticket "Balance again" in `ITEMS.md` repeats all of it.
 
 ## Alive since T-110
@@ -286,6 +286,20 @@ as Afterimage strikes. The same bench as above, with Vex in it: 3,000 duels, 24,
 - In the jungle he takes his first three camps by 127 s with 63% health left, Jinwoo by 132 s with 66%.
 - In whole matches a team with Vex in the jungle beat the same team with Jinwoo in 52 of 100 (regular bots) and 45 of 100 (strong bots), 200 matches each, ±7.
 - Kite alone against him has little chance, as against Jinwoo. In teams she is ahead of him. That is for the ticket that balances again.
+
+**Sable joins (T-136, relay-1.45).** Her numbers are those that were thought through, and none had to change. The same bench with all five, 1,500 duels, 12,000 team fights a number, ±3.
+
+| | Level 1 | Level 3 | Level 6 | Level 10 |
+|---|---:|---:|---:|---:|
+| Sable beats Jinwoo | 15 | 11 | 10 | 7 |
+| Sable beats Braum | 18 | 19 | 19 | 16 |
+| Sable beats Kite | 34 | 36 | 36 | 35 |
+| Sable beats Vex | 13 | 11 | 13 | 9 |
+| 3v3: Jinwoo / Braum / Kite / Vex / **Sable** | 45 / 46 / 59 / 43 / **57** | 46 / 47 / 59 / 43 / **56** | 46 / 46 / 58 / 43 / **57** | 47 / 46 / 57 / 43 / **57** |
+
+- Alone she loses to everyone, most of all to whoever is at her at once. In a team, with somebody in front of her, she is worth as much as Kite. That is what a mage of areas is, but 7 of 100 against Jinwoo is a lot. For the ticket that
+  balances again.
+- Nobody here has items, so all of her power is that of the levels. With ability power she gains more than the others do.
 
 **Left for T-112:** attack speed of the levels, the windup, haste on cooldowns, move speed from the sheet. **Left for the items:** a sheet with more than levels in it, penetration, crits, lifesteal, healing, tenacity,
 the armor of the gates.

@@ -409,7 +409,7 @@ namespace Relay.Tools.Matrix
 
         private bool IsQuiet(WorldState world, bool[] isBasicDone)
         {
-            if (world.Projectiles.Length + world.FollowingShots.Length > 0) return false;
+            if (world.Projectiles.Length + world.FollowingShots.Length + world.GroundAreas.Length > 0) return false;
             bool isFight = _states[0].IsAlive && _states[1].IsAlive;
             for (int side = 0; side < 2; side++)
             {

@@ -9,6 +9,7 @@ The repo is public, so every model, picture and clip in it is listed here before
 | `Effects.png`, same folder | All his fire | Ours, drawn by `Tools/effects/sheets.py` |
 | `dragon.bytes`, same folder | The dragon of his kick | Ours, sculpted from numbers by `Tools/effects/dragon.py` |
 | `moves.bytes`, same folder, and `Tools/animation/fbx/` | His moves | Ours, posed in `Tools/animation/clips` |
+| `Game/Assets/Relay/Resources/Interface/atlas.png` | The pieces of the interface: frames, icons, signs, three portraits | Ours. Drawn from numbers, modelled in Blender and shot from our own heroes by `Tools/interface` (T-129), packed by `Tools/unity/atlas.py` |
 | `Tools/sound/made/`, 55 `.wav` files, listed below | The sounds of the duel | Ours, made by `Tools/sound/recipes.py` from numbers and from 20 recordings by Versilian Studios, CC0, see below |
 | `Game/Assets/Relay/Resources/Interface/Grenze-SemiBold.ttf` | Letters for titles and names | The Grenze Project Authors, SIL Open Font License 1.1, see below |
 | `Inter-Medium.otf`, `Inter-SemiBold.otf`, same folder | Letters for text and numbers | The Inter Project Authors, SIL Open Font License 1.1, see below |

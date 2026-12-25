@@ -82,6 +82,22 @@ namespace Relay.Tools
             }
 
             Line($"");
+            Line($"full items, boots not counted");
+            foreach (int role in new[] { 0, 1, 2 })
+                Line($"{Roles[role],-6}  at 6:00 {ItemsAt(6, role)}, 10:00 {ItemsAt(10, role)}, 14:00 {ItemsAt(14, role)}, {records.Average(r => (r.Unspent[role] + r.Unspent[role + 3]) / 2.0):0} gold left at the end");
+            for (int number = 1; number <= 4; number++)
+            {
+                var ticks = records.SelectMany(r => r.ItemTicks).Where(t => t.Count >= number).Select(t => t[number - 1]).OrderBy(t => t).ToArray();
+                Line($"number {number}  {Percent(ticks.Length, count * WorldState.SeatCount)} get it, half of them by {(ticks.Length == 0 ? "never" : Clock(At(ticks, 50)))}");
+            }
+
+            string ItemsAt(int minute, int role)
+            {
+                var alive = records.Where(r => r.Items.Count > minute + 1).ToArray();
+                return alive.Length == 0 ? "-" : alive.Average(r => (r.Items[minute][role] + r.Items[minute][role + 3]) / 2.0).ToString("0.0", CultureInfo.InvariantCulture);
+            }
+
+            Line($"");
             Line($"by hero and role, per match");
             Line($"hero    role    won    gold   gold a minute  last hits  camps  takedowns  deaths  orders a second  refused");
             foreach (var group in records.SelectMany(r => Enumerable.Range(0, 6).Select(seat => (Match: r, Seat: seat, Hero: r.Crews[seat / 3].Heroes[seat % 3].Name)))

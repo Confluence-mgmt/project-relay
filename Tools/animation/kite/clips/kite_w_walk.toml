@@ -17,5 +17,5 @@ kick = 0.8
 hip_yaw = 9
 open = 0.62
 
-[limits]                 # her feet run and turn with the spin at once
-foot = 19
+[limits]                 # only for the old rule of 6 ticks: a whole turn in 5 ticks moves a foot half a metre out at 19 m/s. With 15 ticks (T-105) nothing comes near the usual 17
+foot = 21

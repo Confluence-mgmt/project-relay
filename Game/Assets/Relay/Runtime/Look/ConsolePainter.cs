@@ -60,8 +60,21 @@ namespace Relay.Game
         public readonly ConsoleSign[] Signs = new ConsoleSign[MostSigns];
         public int SignCount;
 
+        /// <summary>What is written on them. Another one when the player has put his ability elsewhere.</summary>
+        public readonly string[] Keys = { "Q", "W", "E", "R" };
+
+        public string ShopKey = "P", HomeKey = "B";
+
+        /// <summary>He can go home. Not in a duel.</summary>
+        public bool IsHomeShown = true;
+
         public Part Portrait, Spec;
+
+        /// <summary>For a hero without a portrait.</summary>
+        public string Letter;
+
         public bool IsDead;
+        /// <summary>All of them null when there is nothing to say. Without gold there is no shop either.</summary>
         public string Level, SpecCount, Life, Regen, LayerText, Gold;
         public float LevelPart, Hp, MaxHp, WasHp, Shield;
         public int Layers, MostLayers;
@@ -74,12 +87,12 @@ namespace Relay.Game
     public sealed class ConsolePainter
     {
         private const float Left = 500f, Top = 856f, Wide = 920f, High = 224f;
-        private static readonly string[] Keys = { "Q", "W", "E", "R" }, Numbers = { "1", "2", "3", "4", "5", "6" };
+        private static readonly string[] Numbers = { "1", "2", "3", "4", "5", "6" };
         private static readonly string[] StatSigns = { "sign-ad", "sign-ap", "sign-armor", "sign-mr", "sign-as", "sign-haste", "sign-crit", "sign-move" };
 
         private static readonly Lettering Small11 = new Lettering(Face.Strong, 11), Small12 = new Lettering(Face.Strong, 12), Small13 = new Lettering(Face.Strong, 13), Thin13 = new Lettering(Face.Text, 13);
         private static readonly Lettering Text15 = new Lettering(Face.Strong, 15), Text16 = new Lettering(Face.Strong, 16), Text17 = new Lettering(Face.Strong, 17), Text18 = new Lettering(Face.Strong, 18);
-        private static readonly Lettering Text19 = new Lettering(Face.Strong, 19), Text20 = new Lettering(Face.Strong, 20), Text30 = new Lettering(Face.Strong, 30), Key70 = new Lettering(Face.Strong, 34);
+        private static readonly Lettering Text19 = new Lettering(Face.Strong, 19), Text20 = new Lettering(Face.Strong, 20), Text30 = new Lettering(Face.Strong, 30), Key70 = new Lettering(Face.Strong, 34), Letter = new Lettering(Face.Display, 80);
 
         private static readonly Color White = new Color(1f, 1f, 1f), Parchment = Hex(0xF2E8CF), Better = Hex(0x96E878), Count = Hex(0xFFE296), Seconds = Hex(0xFFF6E4), KeyLit = Hex(0xFFE2A0), KeyOff = Hex(0x96928A);
         private static readonly Color Life = Hex(0x42B03E), LayerFull = Hex(0xE8A83C), LayerEmpty = Hex(0x1E2026), Gold = Hex(0xFFE078), Ready = new Color(1f, 0.59f, 0.16f, 0.85f), Way = Hex(0xFFAA3E), ItemNumber = Hex(0xFFDEA0), NoItem = Hex(0x6E6C68);
@@ -111,8 +124,9 @@ namespace Relay.Game
             for (int i = 0; i < ConsoleState.Stats; i++)
             {
                 float x = 547f + 66f * (i % 2), y = 972f + 24f * (i / 2);
+                if (state.StatTexts[i] == null) continue;
                 pen.Draw(stats[i], At(x, y + 2f, 15f, 15f), White);
-                if (state.StatTexts[i] != null) Write(x + 21f, y, 48f, 19f, state.StatTexts[i], Text15, state.IsStatUp[i] ? Better : Parchment, TextAnchor.MiddleLeft, 1f);
+                Write(x + 21f, y, 48f, 19f, state.StatTexts[i], Text15, state.IsStatUp[i] ? Better : Parchment, TextAnchor.MiddleLeft, 1f);
             }
             if (state.Spec != null)
             {
@@ -120,7 +134,7 @@ namespace Relay.Game
                 pen.Draw(slot44, At(842f, 932f, 44f, 44f), White);
                 if (state.SpecCount != null) Write(842f, 960f, 45f, 20f, state.SpecCount, Text16, Count, TextAnchor.MiddleRight);
             }
-            for (int i = 0; i < 4; i++) DrawButton(899f + 77f * i, i, state.Buttons[i]);
+            for (int i = 0; i < 4; i++) DrawButton(899f + 77f * i, state.Keys[i], state.Buttons[i]);
             DrawLife(state);
             for (int i = 0; i < ConsoleState.Items; i++) DrawItem(1231f + 54f * (i % 3), 930f + 54f * (i / 3), i, state.Bag[i]);
             DrawGold(state);
@@ -137,6 +151,7 @@ namespace Relay.Game
             pen.Ring(face.center, 68f, 63.4f, state.LevelPart, Way);
             pen.Round(face, Bed, 58f);
             if (state.Portrait != null) pen.Icon(state.Portrait, face, new IconLook { IsRound = true, IsInlaid = true, Grey = state.IsDead ? 1f : 0f, Dark = state.IsDead ? 0.45f : 0f }, White);
+            else if (state.Letter != null) Write(692f, 944f, 116f, 116f, state.Letter, Letter, state.IsDead ? KeyOff : Parchment);
             pen.Ring(face.center, 60f, 57f, 1f, new Color(0f, 0f, 0f, 0.6f));
             if (state.Level == null) return;
             pen.Draw(badge, At(733f, 1051f, 34f, 34f), White);
@@ -144,7 +159,7 @@ namespace Relay.Game
         }
 
         // Light first and colour second, because this is seen from the corner of the eye: whatever cannot be used is dark.
-        private void DrawButton(float x, int slot, in ConsoleButton button)
+        private void DrawButton(float x, string key, in ConsoleButton button)
         {
             Rect box = At(x, 914f, 70f, 70f);
             bool isLit = button.State == ButtonState.Ready || button.IsRunning, isWaiting = button.State == ButtonState.Waiting;
@@ -159,7 +174,7 @@ namespace Relay.Game
                     Dark = isOff ? 0.66f : button.State == ButtonState.Held ? 0.5f : 0f,
                 }, White);
             }
-            else Write(x, 914f, 70f, 70f, Keys[slot], Key70, isLit ? Parchment : KeyOff);
+            else Write(x, 914f, 70f, 70f, key, Key70, isLit ? Parchment : KeyOff);
             if (button.Pressed > 0f) pen.Round(box, new Color(1f, 1f, 1f, 0.25f * button.Pressed), -7f);
             pen.Draw(button.State == ButtonState.Locked || button.State == ButtonState.Missing ? slot70Off : slot70, box, White);
 
@@ -174,7 +189,7 @@ namespace Relay.Game
 
             bool isKeyLit = button.State != ButtonState.Locked && button.State != ButtonState.Missing;
             pen.Draw(isKeyLit ? keyLit : keyOff, At(x - 6f, 971f, 21f, 21f), White);
-            Write(x - 6f, 971f, 21f, 21f, Keys[slot], Text15, isKeyLit ? KeyLit : KeyOff, edge: 1f);
+            Write(x - 6f, 971f, 21f, 21f, key, Text15, isKeyLit ? KeyLit : KeyOff, edge: 1f);
             for (int i = 0; i < button.MaxCharges && button.MaxCharges > 1; i++)
             {
                 Rect place = At(x + 47f - 18f * i, 968f, 18f, 18f);
@@ -211,13 +226,17 @@ namespace Relay.Game
 
         private void DrawGold(ConsoleState state)
         {
-            pen.Draw(buttonGold, At(1231f, 1040f, 110f, 32f), White);
-            pen.Draw(coin, At(1237f, 1044f, 24f, 24f), White);
-            if (state.Gold != null) Write(1264f, 1040f, 60f, 32f, state.Gold, Text20, Gold, TextAnchor.MiddleLeft);
-            Write(1315f, 1041f, 20f, 32f, "P", Small13, Hex(0xFFECC8), TextAnchor.MiddleRight, 1f);
+            if (state.Gold != null)
+            {
+                pen.Draw(buttonGold, At(1231f, 1040f, 110f, 32f), White);
+                pen.Draw(coin, At(1237f, 1044f, 24f, 24f), White);
+                Write(1264f, 1040f, 60f, 32f, state.Gold, Text20, Gold, TextAnchor.MiddleLeft);
+                Write(1315f, 1041f, 20f, 32f, state.ShopKey, Small13, Hex(0xFFECC8), TextAnchor.MiddleRight, 1f);
+            }
+            if (!state.IsHomeShown) return;
             pen.Draw(buttonSteel, At(1351f, 1040f, 38f, 32f), White);
             pen.Draw(home, At(1360f, 1046f, 20f, 20f), White);
-            Write(1368f, 1060f, 20f, 13f, "B", Small11, Parchment, TextAnchor.MiddleRight, 1f);
+            Write(1368f, 1060f, 20f, 13f, state.HomeKey, Small11, Parchment, TextAnchor.MiddleRight, 1f);
         }
 
         private void DrawSign(float x, in ConsoleSign sign)

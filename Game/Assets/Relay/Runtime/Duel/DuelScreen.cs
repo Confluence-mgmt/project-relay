@@ -67,6 +67,9 @@ namespace Relay.Game
         /// <summary>The heroes with a body of their own. Null while the map is made, and when they cannot be shown here: then everybody has a stand-in.</summary>
         public HeroView Bodies => bodies;
 
+        /// <summary>His own console, in the middle below.</summary>
+        public FightConsole Console => hud.Console;
+
         /// <summary>The HP bars of the last frame.</summary>
         public IReadOnlyList<HeroBar> Bars => bars;
 
@@ -77,6 +80,7 @@ namespace Relay.Game
             picture = camera.GetComponent<Camera>();
             options = launch;
             IsTesting = launch.IsTesting;
+            if (launch.HasNewLook) Dress();
             shapes = new MapShapes();
             palette = new Palette(plain);
             painter = new DuelPainter(palette);
@@ -87,6 +91,19 @@ namespace Relay.Game
             // The map of a duel takes a moment. All ways of a whole match take seconds, so the window goes on meanwhile.
             if (options.IsMatch) Load(() => DuelRules.Of(options.IsPractice, isMatch: true));
             else Begin(DuelRules.Of(options.IsPractice));
+        }
+
+        // It is only paint. Whatever goes wrong with it, he plays in the plain look.
+        private void Dress()
+        {
+            try
+            {
+                hud.Console.Dress(PartPen.Load());
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         /// <summary>Makes the rules beside the window. Nobody can join before they are there.</summary>
@@ -298,6 +315,7 @@ namespace Relay.Game
         private void OnDestroy()
         {
             Session?.Dispose();
+            hud.Console.Destroy();
             match?.Destroy();
             bodies?.Destroy();
             palette?.Destroy();

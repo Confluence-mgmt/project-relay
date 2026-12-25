@@ -104,7 +104,13 @@ namespace Relay.Game
             Font.textureRebuilt += Rebuilt;
         }
 
-        public static PartPen Load() => new PartPen(PartBook.Load(), Resources.Load<Shader>("Interface/RelayPen"));
+        /// <summary>Throws when the graphics card cannot do it. Then the old look is there.</summary>
+        public static PartPen Load()
+        {
+            var shader = Resources.Load<Shader>("Interface/RelayPen");
+            if (shader == null || !shader.isSupported) throw new NotSupportedException("This graphics card cannot draw the new look.");
+            return new PartPen(PartBook.Load(), shader);
+        }
 
         /// <summary>For tests: every text with its place, size in pixels, colour, letters and side.</summary>
         public static Action<Rect, string, int, Color, Face, TextAnchor> Watch { get; set; }

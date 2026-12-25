@@ -59,7 +59,8 @@ class Drape(cloth.Drape):
                 for c, r in (("spine_01", .19), ("pelvis", .20)):                                  # not through his back
                     d = (q - P[c])*v(1, 1, 0); n = np.linalg.norm(d)
                     if n < r and abs(q[2]-P[c][2]) < .25: q = q + unit(d + back*.05)*(r-n)
-                d = unit(q - o); R = cloth.align(R @ unit(rest), d) @ R; D[b] = R; P[b] = o; o = o + d*far
+                d = unit(q - o); flat = back*max(-d[2], 0.) + v(0, 0, 1)*(float(np.hypot(d[0], d[1])) + .05); R = basis(d, flat) @ basis(rest, v(0, -1, 0)).T; D[b] = R;          # a tail that flies lies flat side up, or our camera sees a thread
+                P[b] = o; o = o + d*far
         return f
 cloth.Drape = show.Drape = Drape
 _bake = cloth.bake

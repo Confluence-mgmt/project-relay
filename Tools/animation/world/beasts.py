@@ -40,9 +40,9 @@ def camp_kneel(k, ready):
 # haft: where he holds the hammer with both hands, see motion.Body.grip
 READY = dict(at=(0, 0, -.12), pelvis=(6, 0, 16), chest=(8, 0, 14), head=(-12, 0, -26), jaw=(4, 0, 0), haft=(-.20, -1.02, 1.62, 22, -48, 0, 1), feet=dict(l=(.10, -.46, 0), r=(-.12, .30, 0)))
 WAIT = add(READY, at=(0, 0, -.17), chest=(11, 0, 13), head=(-14, 0, -16), haft=(-.20, -1.02, 1.55, 25, -48, 0, 1))
-LIFT = dict(at=(0, .16, -.08), pelvis=(-4, 0, -14), chest=(-10, 0, -20), head=(0, 0, 24), haft=(-.62, -.42, 3.25, -128, 24, 0, 1), feet=dict(l=(.10, -.36, 0), r=(-.12, .34, 0)))
-HELD = add(LIFT, at=(0, .22, -.14), chest=(-15, 0, -22), pelvis=(-6, 0, -16), haft=(-.62, -.24, 3.28, -140, 24, 0, 1))
-SLAM = dict(at=(0, -.40, -.34), pelvis=(20, 0, 14), chest=(30, 0, 16), head=(-34, 0, -24), jaw=(-10, 0, 0), haft=(-.10, -1.22, 1.28, 30, 0, 0, 1), feet=dict(l=(.08, -.92, 0), r=(-.12, .30, .03, 30)))
+LIFT = dict(at=(0, .16, -.08), pelvis=(-4, 0, -14), chest=(-10, 0, -20), head=(0, 0, 24), haft=(-.55, -.46, 3.18, -128, 24, 0, 1), feet=dict(l=(.10, -.36, 0), r=(-.12, .34, 0)))
+HELD = add(LIFT, at=(0, .22, -.14), chest=(-15, 0, -22), pelvis=(-6, 0, -16), haft=(-.54, -.36, 3.22, -138, 24, 0, 1))
+SLAM = dict(at=(0, -.40, -.34), pelvis=(20, 0, 14), chest=(30, 0, 16), head=(-34, 0, -24), jaw=(-10, 0, 0), haft=(-.07, -1.18, 1.38, 34, 0, 0, 1), feet=dict(l=(.08, -.92, 0), r=(-.12, .30, .03, 30)))
 STAGGER = dict(at=(0, .34, -.10), pelvis=(-10, 0, -22), chest=(-24, 6, -26), head=(-20, 0, 20), arm_l=(-60, -50, 0), fore_l=(-30, 0, 0), arm_r=(-30, 58, 0), fore_r=(-20, 0, 0), hammer=(-30, 0, 0), feet=dict(l=(.10, .10, 0), r=(-.12, .52, 0)))
 KNEEL = dict(at=(0, .10, -.78), pelvis=(10, 0, 0), chest=(30, 0, 0), head=(22, 0, 0), arm_l=(-52, -4, 0), fore_l=(-20, 0, 0), arm_r=(-30, 14, 0), fore_r=(-38, 0, 0), hammer=(46, 0, 0), feet=dict(l=(.10, -.62, 0), r=(-.10, .62, .10, 62)))
 def gone(p, *seals): return add(p, **{f"seal_{s}": (0, 0, 0, 0, 0, 0, .001) for s in seals})

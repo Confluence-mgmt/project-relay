@@ -183,6 +183,7 @@ namespace Relay.Client
         {
             if (_isOver || _newest == null) return;
             _isOver = true;
+            _newest = _newest.Copy(); // from now on nobody hands in a newer one, and this one would be written over
             Vec2 drawn = Position;
             _orders.Clear();
             Safely(() =>

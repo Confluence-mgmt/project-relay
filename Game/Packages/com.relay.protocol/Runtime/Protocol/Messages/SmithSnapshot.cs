@@ -13,6 +13,24 @@ namespace Relay.Protocol
     /// </summary>
     public sealed class SmithSnapshot
     {
+        private readonly KeptList<SmithClaimSnapshot> _claims = new KeptList<SmithClaimSnapshot>();
+
+        /// <summary>To be filled.</summary>
+        internal SmithSnapshot() { }
+
+        internal void MakeRoom() => _claims.MakeRoom(WorldState.SeatCount);
+
+        internal void Copy(SmithSnapshot other)
+        {
+            IsHere = other.IsHere;
+            BrokenSeals = other.BrokenSeals;
+            Aim = other.Aim;
+            Return = other.Return;
+            _claims.Copy(other._claims);
+            BlueRams = other.BlueRams;
+            RedRams = other.RedRams;
+        }
+
         public SmithSnapshot(bool isHere, int brokenSeals, Vec2? aim, SmithReturnSnapshot? pending, IReadOnlyList<SmithClaimSnapshot> claims,
             SmithRamsSnapshot? blueRams, SmithRamsSnapshot? redRams)
         {
@@ -20,34 +38,34 @@ namespace Relay.Protocol
             BrokenSeals = brokenSeals;
             Aim = aim;
             Return = pending;
-            Claims = claims.ToArray();
+            _claims.Copy(claims);
             BlueRams = blueRams;
             RedRams = redRams;
         }
 
         /// <summary>From his spawn until he is claimed or his time is up. His place is <see cref="SmithState.Place"/>.</summary>
-        public bool IsHere { get; }
+        public bool IsHere { get; private set; }
 
         /// <summary>0 to <see cref="SmithState.Seals"/>.</summary>
-        public int BrokenSeals { get; }
+        public int BrokenSeals { get; private set; }
 
         /// <summary>Both seals are gone and he can be claimed.</summary>
         public bool IsKneeling => IsHere && BrokenSeals == SmithState.Seals;
 
         /// <summary>Where the line points now, as <see cref="HeroSnapshot.Facing"/>. Null when no windup runs. It turns until <see cref="SmithEventKind.AimLocked"/>.</summary>
-        public Vec2? Aim { get; }
+        public Vec2? Aim { get; private set; }
 
         /// <summary>A return that is about to leave.</summary>
-        public SmithReturnSnapshot? Return { get; }
+        public SmithReturnSnapshot? Return { get; private set; }
 
         /// <summary>Who claims him, the earliest start first.</summary>
-        public IReadOnlyList<SmithClaimSnapshot> Claims { get; }
+        public IReadOnlyList<SmithClaimSnapshot> Claims => _claims;
 
         /// <summary>What the last claim gave the blue team. Null once that wave has come.</summary>
-        public SmithRamsSnapshot? BlueRams { get; }
+        public SmithRamsSnapshot? BlueRams { get; private set; }
 
         /// <summary>The same for the red team.</summary>
-        public SmithRamsSnapshot? RedRams { get; }
+        public SmithRamsSnapshot? RedRams { get; private set; }
 
         /// <summary>Null when he is away and no rams of his are still to come, which is most of the match.</summary>
         /// <param name="state">Of the match.</param>
@@ -80,14 +98,18 @@ namespace Relay.Protocol
                 for (int j = 0; j < i; j++)
                     if (Claims[j].HeroId == Claims[i].HeroId || Claims[j].StartTick > Claims[i].StartTick) return MessageRefusal.BadOrder;
             }
-            foreach (var rams in new[] { BlueRams, RedRams })
-            {
-                if (!(rams is SmithRamsSnapshot r)) continue;
-                if (!IsLane(r.Lane)) return MessageRefusal.UnknownEnum;
-                if (r.WaveTick < tick || r.Count < 1 || r.Count > byte.MaxValue) return MessageRefusal.OutOfRange;
-            }
+            var refusal = Check(BlueRams, tick);
+            if (refusal == MessageRefusal.None) refusal = Check(RedRams, tick);
+            if (refusal != MessageRefusal.None) return refusal;
             bool isAwayWithMore = !IsHere && (BrokenSeals > 0 || Aim.HasValue || Return.HasValue);
             return isAwayWithMore || !IsKneeling && Claims.Count > 0 || IsKneeling && Aim.HasValue ? MessageRefusal.Contradiction : MessageRefusal.None;
+        }
+
+        private static MessageRefusal Check(SmithRamsSnapshot? rams, int tick)
+        {
+            if (!(rams is SmithRamsSnapshot r)) return MessageRefusal.None;
+            if (!IsLane(r.Lane)) return MessageRefusal.UnknownEnum;
+            return r.WaveTick < tick || r.Count < 1 || r.Count > byte.MaxValue ? MessageRefusal.OutOfRange : MessageRefusal.None;
         }
 
         internal void Write(ref WireWriter writer)
@@ -120,9 +142,8 @@ namespace Relay.Protocol
             }
         }
 
-        internal static MessageRefusal Read(ref WireReader reader, out SmithSnapshot? smith)
+        internal MessageRefusal Read(ref WireReader reader)
         {
-            smith = null;
             byte isHere = reader.ReadU8();
             int seals = reader.ReadU8();
             byte hasAim = reader.ReadU8();
@@ -134,14 +155,16 @@ namespace Relay.Protocol
             if (hasReturn == 1) back = new SmithReturnSnapshot(reader.ReadU8(), OwnSnapshot.ReadVec2(ref reader), OwnSnapshot.ReadVec2(ref reader), reader.ReadI32());
             int count = reader.ReadU8();
             if (count > WorldState.SeatCount) return MessageRefusal.BadCount;
-            var claims = new SmithClaimSnapshot[count];
+            _claims.Clear();
             for (int i = 0; i < count; i++)
             {
                 int hero = reader.ReadU8(), start = reader.ReadI32();
                 byte ping = reader.ReadU8();
-                claims[i] = new SmithClaimSnapshot(hero, start, ping == 0 ? (SmithLane?)null : (SmithLane)ping);
+                _claims.Add(new SmithClaimSnapshot(hero, start, ping == 0 ? (SmithLane?)null : (SmithLane)ping));
             }
-            smith = new SmithSnapshot(isHere == 1, seals, aim, back, claims, ReadRams(ref reader), ReadRams(ref reader));
+            (IsHere, BrokenSeals, Aim, Return) = (isHere == 1, seals, aim, back);
+            BlueRams = ReadRams(ref reader);
+            RedRams = ReadRams(ref reader);
             return MessageRefusal.None;
         }
 

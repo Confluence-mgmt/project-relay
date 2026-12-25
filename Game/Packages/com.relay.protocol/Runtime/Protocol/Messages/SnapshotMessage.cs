@@ -18,7 +18,17 @@ namespace Relay.Protocol
 
         private const int SmithBit = 0x80; // in the same byte as the number of ramparts
 
-        private readonly MatchChange? _change; // only in a delta
+        private readonly KeptList<HeroSnapshot> _heroes = new KeptList<HeroSnapshot>();
+        private readonly KeptList<int> _gone = new KeptList<int>();
+        private readonly KeptList<RampartSnapshot> _ramparts = new KeptList<RampartSnapshot>();
+        private MatchChange? _change; // only in a delta
+
+        // What it had once, to be written over when it is used again. Nobody else has any of them.
+        private OwnSnapshot? _keptOwn;
+        private MatchSnapshot? _keptMatch;
+        private MatchChange? _keptChange;
+        private SmithSnapshot? _keptSmith;
+        private SnapshotPool? _pool; // where it was taken from. Null when it came from none, or is back
 
         /// <summary>A full one.</summary>
         /// <param name="match">Null in a match with nothing but heroes.</param>
@@ -34,54 +44,114 @@ namespace Relay.Protocol
             Tick = tick;
             BaseTick = baseTick;
             LastSequence = lastSequence;
-            Heroes = heroes.ToArray();
-            Gone = gone.ToArray();
+            _heroes.Copy(heroes);
+            _gone.Copy(gone);
             Own = own;
             Match = match;
             _change = change;
-            Ramparts = ramparts.ToArray();
+            _ramparts.Copy(ramparts);
             Smith = smith;
+        }
+
+        /// <summary>To be filled.</summary>
+        internal SnapshotMessage() { }
+
+        /// <summary>For one that is used again and again: all its parts, as large as a match needs them.</summary>
+        internal SnapshotMessage WithRoom()
+        {
+            _heroes.MakeRoom(WorldState.SeatCount);
+            _gone.MakeRoom(WorldState.SeatCount);
+            _ramparts.MakeRoom(MaxRamparts);
+            _keptOwn = new OwnSnapshot();
+            _keptOwn.MakeRoom();
+            _keptMatch = new MatchSnapshot();
+            _keptMatch.MakeRoom();
+            _keptChange = new MatchChange();
+            _keptChange.MakeRoom();
+            _keptSmith = new SmithSnapshot();
+            _keptSmith.MakeRoom();
+            return this;
+        }
+
+        internal SnapshotMessage TakenFrom(SnapshotPool pool)
+        {
+            _pool = pool;
+            return this;
+        }
+
+        /// <summary>False when it is not from there, or is back already.</summary>
+        internal bool LeaveTo(SnapshotPool pool)
+        {
+            if (_pool != pool) return false;
+            _pool = null;
+            return true;
+        }
+
+        /// <summary>The same in an object of its own, for whoever keeps it longer than the client does (<see cref="SnapshotPool"/>). Only of a full one.</summary>
+        public SnapshotMessage Copy()
+        {
+            if (!IsFull) throw new InvalidOperationException("Only a full snapshot can be copied.");
+            var copy = new SnapshotMessage();
+            copy._heroes.Copy(_heroes);
+            copy.Fill(this, Own!, Match, Ramparts, Smith);
+            return copy;
+        }
+
+        // All but the heroes, as a full one. Nothing is shared: any of these can be written over.
+        private void Fill(SnapshotMessage of, OwnSnapshot own, MatchSnapshot? match, IReadOnlyList<RampartSnapshot> ramparts, SmithSnapshot? smith)
+        {
+            Tick = BaseTick = of.Tick;
+            LastSequence = of.LastSequence;
+            _gone.Clear();
+            _change = null;
+            Own = _keptOwn ??= new OwnSnapshot();
+            Own.Copy(own);
+            Match = match == null ? null : _keptMatch ??= new MatchSnapshot();
+            if (match != null) Match!.Copy(match);
+            _ramparts.Copy(ramparts);
+            Smith = smith == null ? null : _keptSmith ??= new SmithSnapshot();
+            if (smith != null) Smith!.Copy(smith);
         }
 
         public override MessageType Type => MessageType.Snapshot;
 
         /// <summary>As <see cref="WorldState.Tick"/> between steps: the next tick to work out. A higher one is newer.</summary>
-        public int Tick { get; }
+        public int Tick { get; private set; }
 
         /// <summary>The tick of the full snapshot that this one builds on. A full one names its own tick.</summary>
-        public int BaseTick { get; }
+        public int BaseTick { get; private set; }
 
         public bool IsFull => BaseTick == Tick;
 
         /// <summary>The highest command sequence of the receiving client that was processed. 0 before the first.</summary>
-        public int LastSequence { get; }
+        public int LastSequence { get; private set; }
 
         /// <summary>
         /// In order of entity id. All that the player sees, the dead included, or in a delta those that are new or different.
         /// Not one per seat: use <see cref="Find"/>.
         /// </summary>
-        public IReadOnlyList<HeroSnapshot> Heroes { get; }
+        public IReadOnlyList<HeroSnapshot> Heroes => _heroes;
 
         /// <summary>Only in a delta: who was in the full snapshot and is not seen any more, in order of entity id.</summary>
-        public IReadOnlyList<int> Gone { get; }
+        public IReadOnlyList<int> Gone => _gone;
 
         /// <summary>The player's own things. Null only in a delta, when they are as before.</summary>
-        public OwnSnapshot? Own { get; }
+        public OwnSnapshot? Own { get; private set; }
 
         /// <summary>
         /// Minions, gates, camps, gold and how the match stands. Null in a match with nothing but heroes, and in a delta: what that says
         /// can only be read after <see cref="ApplyTo"/>.
         /// </summary>
-        public MatchSnapshot? Match { get; }
+        public MatchSnapshot? Match { get; private set; }
 
         /// <summary>The walls that heroes have raised, and the seams of those that will rise, as far as the player sees them. All of them, in a delta too: mostly there are none.</summary>
-        public IReadOnlyList<RampartSnapshot> Ramparts { get; }
+        public IReadOnlyList<RampartSnapshot> Ramparts => _ramparts;
 
         /// <summary>
         /// The Smith, the same for everyone. Null while he is away and no rams of his are to come, and in a match without him. In a delta too it is all of
         /// him, not a change: null means the same there.
         /// </summary>
-        public SmithSnapshot? Smith { get; }
+        public SmithSnapshot? Smith { get; private set; }
 
         /// <summary>The hero with this entity id. Null when it is not seen now.</summary>
         public HeroSnapshot? Find(int entityId)
@@ -107,12 +177,32 @@ namespace Relay.Protocol
 
         /// <summary>The full snapshot that this delta stands for.</summary>
         /// <param name="baseline">The full one of tick <see cref="BaseTick"/>.</param>
-        public SnapshotMessage ApplyTo(SnapshotMessage baseline)
+        public SnapshotMessage ApplyTo(SnapshotMessage baseline) => ApplyTo(baseline, new SnapshotMessage());
+
+        internal SnapshotMessage ApplyTo(SnapshotMessage baseline, SnapshotMessage now)
         {
             if (IsFull || !baseline.IsFull || baseline.Tick != BaseTick) throw new ArgumentException("This is not what the delta builds on.", nameof(baseline));
-            var heroes = baseline.Heroes.Where(h => Find(h.EntityId) == null && !Gone.Contains(h.EntityId)).Concat(Heroes).OrderBy(h => h.EntityId);
-            var match = baseline.Match == null ? null : _change?.Over(baseline.Match) ?? baseline.Match;
-            return new SnapshotMessage(Tick, LastSequence, heroes.ToArray(), Own ?? baseline.Own!, match, Ramparts, Smith);
+            // All three lists are in the order of the ids.
+            now._heroes.Clear();
+            int next = 0, gone = 0;
+            for (int i = 0; i < baseline._heroes.Count; i++)
+            {
+                var old = baseline._heroes[i];
+                while (next < _heroes.Count && _heroes[next].EntityId < old.EntityId) now._heroes.Add(_heroes[next++]);
+                if (next < _heroes.Count && _heroes[next].EntityId == old.EntityId) now._heroes.Add(_heroes[next++]);
+                else
+                {
+                    while (gone < _gone.Count && _gone[gone] < old.EntityId) gone++;
+                    if (gone == _gone.Count || _gone[gone] != old.EntityId) now._heroes.Add(old);
+                }
+            }
+            while (next < _heroes.Count) now._heroes.Add(_heroes[next++]);
+
+            now.Fill(this, Own ?? baseline.Own!, _change == null ? baseline.Match : null, Ramparts, Smith);
+            if (_change == null || baseline.Match == null) return now;
+            now.Match = now._keptMatch ??= new MatchSnapshot();
+            _change.Over(baseline.Match, now.Match);
+            return now;
         }
 
         internal override MessageRefusal Check()
@@ -131,9 +221,9 @@ namespace Relay.Protocol
                 if (Find(Gone[i]) != null) return MessageRefusal.Contradiction;
             }
             if (Ramparts.Count > MaxRamparts) return MessageRefusal.BadCount;
-            foreach (var rampart in Ramparts)
+            for (int i = 0; i < _ramparts.Count; i++)
             {
-                var refusal = rampart.Check(Tick);
+                var refusal = _ramparts[i].Check(Tick);
                 if (refusal != MessageRefusal.None) return refusal;
             }
             var smith = Smith?.Check(Tick) ?? MessageRefusal.None;
@@ -151,73 +241,77 @@ namespace Relay.Protocol
             writer.WriteI32(BaseTick);
             writer.WriteI32(LastSequence);
             writer.WriteU8((byte)Heroes.Count);
-            foreach (var hero in Heroes) hero.Write(ref writer);
+            for (int i = 0; i < _heroes.Count; i++) _heroes[i].Write(ref writer);
             writer.WriteU8((byte)Gone.Count);
-            foreach (int id in Gone) writer.WriteI32(id);
+            for (int i = 0; i < _gone.Count; i++) writer.WriteI32(_gone[i]);
             writer.WriteBool(Own != null);
             Own?.Write(ref writer);
             writer.WriteBool(Match != null || _change != null);
             Match?.Write(ref writer);
             _change?.Write(ref writer);
             writer.WriteU8((byte)(Ramparts.Count | (Smith != null ? SmithBit : 0)));
-            foreach (var rampart in Ramparts) rampart.Write(ref writer);
+            for (int i = 0; i < _ramparts.Count; i++) _ramparts[i].Write(ref writer);
             Smith?.Write(ref writer);
         }
 
-        internal static MessageRefusal Read(ref WireReader reader, out Message? message)
+        /// <param name="pool">Null for one that nobody writes over.</param>
+        /// <param name="message">Never null. After a refusal nothing in it means anything.</param>
+        internal static MessageRefusal Read(ref WireReader reader, SnapshotPool? pool, out Message? message)
         {
-            message = null;
-            int tick = reader.ReadI32();
-            int baseTick = reader.ReadI32();
-            int lastSequence = reader.ReadI32();
+            var snapshot = pool?.Take() ?? new SnapshotMessage();
+            message = snapshot;
+            return snapshot.Read(ref reader);
+        }
+
+        // Everything in it is written, whatever was there before.
+        private MessageRefusal Read(ref WireReader reader)
+        {
+            _heroes.Clear();
+            _gone.Clear();
+            _ramparts.Clear();
+            (Own, Match, _change, Smith) = (null, null, null, null);
+            Tick = reader.ReadI32();
+            BaseTick = reader.ReadI32();
+            LastSequence = reader.ReadI32();
             int count = reader.ReadU8();
             if (count > WorldState.SeatCount) return MessageRefusal.BadCount;
-            var heroes = new HeroSnapshot[count];
             for (int i = 0; i < count; i++)
             {
-                var refusal = HeroSnapshot.Read(ref reader, out heroes[i]);
+                var refusal = HeroSnapshot.Read(ref reader, out var hero);
                 if (refusal != MessageRefusal.None) return refusal;
+                _heroes.Add(hero);
             }
             count = reader.ReadU8();
             if (count > WorldState.SeatCount) return MessageRefusal.BadCount;
-            var gone = new int[count];
-            for (int i = 0; i < count; i++) gone[i] = reader.ReadI32();
+            for (int i = 0; i < count; i++) _gone.Add(reader.ReadI32());
             byte hasOwn = reader.ReadU8();
             if (hasOwn > 1) return MessageRefusal.UnknownEnum;
-            OwnSnapshot? own = null;
             if (hasOwn == 1)
             {
-                var refusal = OwnSnapshot.Read(ref reader, out own);
+                Own = _keptOwn ??= new OwnSnapshot();
+                var refusal = Own.Read(ref reader);
                 if (refusal != MessageRefusal.None) return refusal;
             }
             byte hasMatch = reader.ReadU8();
             if (hasMatch > 1) return MessageRefusal.UnknownEnum;
-            MatchChange? change = null;
-            MatchSnapshot? match = null;
             if (hasMatch == 1)
             {
-                change = MatchChange.Read(ref reader, tick);
-                if (change == null) return MessageRefusal.BadLength;
-                if (tick == baseTick)
+                _change = _keptChange ??= new MatchChange();
+                if (!_change.Read(ref reader, Tick)) return MessageRefusal.BadLength;
+                if (IsFull)
                 {
-                    match = change.AsNew();
-                    if (match == null) return MessageRefusal.Contradiction;
-                    change = null;
+                    Match = _keptMatch ??= new MatchSnapshot();
+                    if (!_change.TryMake(Match)) return MessageRefusal.Contradiction;
+                    _change = null;
                 }
             }
             byte rampartsAndSmith = reader.ReadU8();
             count = rampartsAndSmith & ~SmithBit;
             if (count > MaxRamparts) return MessageRefusal.BadCount;
-            var ramparts = new RampartSnapshot[count];
-            for (int i = 0; i < count; i++) ramparts[i] = RampartSnapshot.Read(ref reader);
-            SmithSnapshot? smith = null;
-            if ((rampartsAndSmith & SmithBit) != 0)
-            {
-                var refusal = SmithSnapshot.Read(ref reader, out smith);
-                if (refusal != MessageRefusal.None) return refusal;
-            }
-            message = new SnapshotMessage(tick, baseTick, lastSequence, heroes, gone, own, match, change, ramparts, smith);
-            return MessageRefusal.None;
+            for (int i = 0; i < count; i++) _ramparts.Add(RampartSnapshot.Read(ref reader));
+            if ((rampartsAndSmith & SmithBit) == 0) return MessageRefusal.None;
+            Smith = _keptSmith ??= new SmithSnapshot();
+            return Smith.Read(ref reader);
         }
     }
 

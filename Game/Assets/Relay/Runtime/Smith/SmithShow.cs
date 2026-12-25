@@ -136,7 +136,7 @@ namespace Relay.Game
         /// <param name="now">The server's tick, for what moves.</param>
         public void Read(SnapshotMessage newest, double now)
         {
-            SmithSnapshot before = Now;
+            bool wasHere = IsHere; // read now: what it says is written over some day
             Now = newest?.Smith;
             if (Strike?.IsOver(now) == true) Strike = null;
             if (Return?.IsOver(now) == true) Return = null;
@@ -152,7 +152,7 @@ namespace Relay.Game
             if (!IsHere)
             {
                 GoesOn = null;
-                if (before != null && before.IsHere) (windupFrom, lockedOn) = (-1, -1);
+                if (wasHere) (windupFrom, lockedOn) = (-1, -1);
             }
 
             Aim = Now?.Aim is Vec2 aim ? MapPoint.From(aim).Normalized() : (MapPoint?)null;

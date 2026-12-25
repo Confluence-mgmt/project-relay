@@ -254,7 +254,7 @@ namespace Relay.Client
 
         private bool Receive(ReadOnlySpan<byte> bytes)
         {
-            var refusal = MessageCodec.Decode(bytes, MessageSender.Server, out var message);
+            var refusal = MessageCodec.Decode(bytes, MessageSender.Server, State.Pool, out var message);
             // Nothing else in it can be read, but this much is clear. Once there is a seat it is nonsense like any other.
             if (refusal == MessageRefusal.WrongVersion) State.Apply(new JoinRefusedMessage(JoinRefusal.WrongVersion));
             if (refusal != MessageRefusal.None) return false;

@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using Relay.Sim;
 
 namespace Relay.Protocol
@@ -23,24 +21,58 @@ namespace Relay.Protocol
         {
             Gold = gold;
             Phase = phase;
-            Timers = timers.ToArray();
-            Returns = returns.ToArray();
-            Units = units.ToArray();
+            _timers.Copy(timers);
+            _returns.Copy(returns);
+            _units.Copy(units);
+        }
+
+        private readonly KeptList<CampTimerSnapshot> _timers = new KeptList<CampTimerSnapshot>();
+        private readonly KeptList<HeroReturn> _returns = new KeptList<HeroReturn>();
+        private readonly KeptList<UnitSnapshot> _units = new KeptList<UnitSnapshot>();
+
+        /// <summary>To be filled.</summary>
+        internal MatchSnapshot() { }
+
+        /// <summary>More than a team sees in a big fight. Were there ever more, the lists grow once.</summary>
+        internal const int ManyUnits = 64;
+
+        internal void MakeRoom()
+        {
+            _timers.MakeRoom(MaxTimers);
+            _returns.MakeRoom(WorldState.SeatCount);
+            _units.MakeRoom(ManyUnits);
+        }
+
+        internal void Copy(MatchSnapshot other)
+        {
+            Fill(other.Gold, other.Phase, other._timers, other._returns);
+            _units.Copy(other._units);
+        }
+
+        /// <summary>Everything but the units: they are for the caller, one after the other.</summary>
+        internal KeptList<UnitSnapshot> Fill(int gold, MatchPhase phase, IReadOnlyList<CampTimerSnapshot> timers, IReadOnlyList<HeroReturn> returns)
+        {
+            Gold = gold;
+            Phase = phase;
+            _timers.Copy(timers);
+            _returns.Copy(returns);
+            _units.Clear();
+            return _units;
         }
 
         /// <summary>What the player of this hero has earned. Nobody else is told, teammates included.</summary>
-        public int Gold { get; }
+        public int Gold { get; private set; }
 
-        public MatchPhase Phase { get; }
+        public MatchPhase Phase { get; private set; }
 
         /// <summary>What the team knows about each camp, in order of their ids. Also about those it sees.</summary>
-        public IReadOnlyList<CampTimerSnapshot> Timers { get; }
+        public IReadOnlyList<CampTimerSnapshot> Timers => _timers;
 
         /// <summary>All heroes that are dead now, of both teams, in order of their ids. A death is announced to everybody, and the rest is arithmetic.</summary>
-        public IReadOnlyList<HeroReturn> Returns { get; }
+        public IReadOnlyList<HeroReturn> Returns => _returns;
 
         /// <summary>Everyone who is no hero and whom the team sees, in order of <see cref="UnitSnapshot.Id"/>. The structures are always all here.</summary>
-        public IReadOnlyList<UnitSnapshot> Units { get; }
+        public IReadOnlyList<UnitSnapshot> Units => _units;
 
         /// <summary>Null when it is not seen now.</summary>
         public UnitSnapshot? Find(int id)

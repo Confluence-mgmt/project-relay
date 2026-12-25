@@ -14,7 +14,13 @@ namespace Relay.Protocol
         public override MessageType Type => MessageType.SnapshotAck;
 
         /// <summary>The <see cref="SnapshotMessage.Tick"/> of the newest full snapshot that arrived, or <see cref="NeedsFull"/>.</summary>
-        public int Tick { get; }
+        public int Tick { get; private set; }
+
+        internal SnapshotAckMessage With(int tick)
+        {
+            Tick = tick;
+            return this;
+        }
 
         internal override MessageRefusal Check() => Tick >= NeedsFull ? MessageRefusal.None : MessageRefusal.OutOfRange;
 

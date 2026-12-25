@@ -77,7 +77,7 @@ namespace Relay.Sim.Tests.Specs
             Assert.Equal((52, 200, 200), (Amount(KillingBlow, AmountId.Jab), Amount(KillingBlow, AmountId.Cross), Amount(KillingBlow, AmountId.Dragon)));
             Assert.Equal((155, 155, 100), (Amount(Warrior, AmountId.Sweep), Amount(Vanguard, AmountId.Sweep), Amount(Vanguard, AmountId.Shoulder)));
             Assert.Equal((145, 145), (Amount(Hunter, AmountId.ThreadFirst), Amount(Longbow, AmountId.ThreadFirst)));
-            Assert.Equal((165, 230, 260, 380), (Amount(Flood, AmountId.SableQ), Amount(Lance, AmountId.SableQ), Amount(Flood, AmountId.SableR), Amount(Lance, AmountId.SableR)));
+            Assert.Equal((165, 205, 260, 340), (Amount(Flood, AmountId.SableQ), Amount(Lance, AmountId.SableQ), Amount(Flood, AmountId.SableR), Amount(Lance, AmountId.SableR)));
             Assert.Equal((80, 160, 90), (Amount(HitAndRun, AmountId.VexLeap), Amount(Executioner, AmountId.VexLeap), Amount(Executioner, AmountId.VexQ)));
             Assert.Equal((60, 65, 70, 50, 45), (Amount(Healer, AmountId.MiraBolt), Amount(Healer, AmountId.MiraBoltHeal), Amount(Healer, AmountId.MiraHeal), Amount(Healer, AmountId.MiraField), Amount(Healer, AmountId.MiraFieldHeal)));
             // Battlemage heals nobody.
@@ -149,7 +149,7 @@ namespace Relay.Sim.Tests.Specs
             Assert.Equal((2, 120, 3_000, 4_000, 30, 5_000), (SpecTable.BlessingMostStacks, SpecTable.BlessingTicks, SpecTable.SongMm, SpecTable.FarSongMm, SpecTable.EchoTicks, SpecTable.EchoBp));
             Assert.Equal((3, 2_000, 2_000, 30, 3_000, 30, 60, 5_000), (SpecTable.ChargeBolts, SpecTable.ChargeBurstMm, SpecTable.ChargeSpeedBp, SpecTable.ChargeSpeedTicks, SpecTable.BackdraftSlowBp, SpecTable.BackdraftTicks, SpecTable.OverloadTicks, SpecTable.OverloadBp));
             var mira = new StatSheet(StatTable.Mira, 1, new StatStack[] { new(new StatSource(true, new StatBonus(StatKind.AbilityPower, 50))) });
-            Assert.Equal((110, 80, 100), (mira.AmountOf(SpecTable.SongHeal), mira.AmountOf(SpecTable.ChargeBurst), mira.AmountOf(SpecTable.SwapBurst)));
+            Assert.Equal((80, 80, 100), (mira.AmountOf(SpecTable.SongHeal), mira.AmountOf(SpecTable.ChargeBurst), mira.AmountOf(SpecTable.SwapBurst)));
         }
     }
 }

@@ -14,8 +14,8 @@ param(
     # Who plays the other five heroes of a whole match. With 'none', or a server that has no bots yet, they stand still.
     [ValidateSet('beginner', 'regular', 'strong', 'none')]
     [string]$Bots = 'beginner',
-    # Whom you play in a whole match. Each has a place where he is at home: Jinwoo above, Braum in the jungle, Kite or Mira below.
-    [ValidateSet('jinwoo', 'braum', 'kite', 'mira')]
+    # Whom you play in a whole match. Each has a place where he is at home: Jinwoo or Vex above, Braum in the jungle, Kite, Sable or Mira below.
+    [ValidateSet('jinwoo', 'braum', 'kite', 'sable', 'vex', 'mira')]
     [string]$Hero = 'jinwoo',
     # What the others call you. Up to 16 letters.
     [string]$Name = '',
@@ -329,7 +329,8 @@ try {
         }
         # The same three for both teams, and the seat of whoever was chosen. The server tells the window who is who.
         $lineUp = @('jinwoo', 'braum', 'kite')
-        if ($Hero -eq 'mira') { $lineUp[2] = 'mira' }
+        if ($Hero -in 'sable', 'mira') { $lineUp[2] = $Hero.ToLowerInvariant() }
+        if ($Hero -eq 'vex') { $lineUp[0] = 'vex' }
         $seat = 0
         if ($WholeMatch) {
             $botOptions += @('--heroes', ($lineUp -join ','))
